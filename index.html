@@ -141,13 +141,6 @@
             background-color: #ffffff;
         }
 
-        /* Modal & Backdrop */
-        .modal-backdrop {
-            background-color: rgba(17, 24, 39, 0.6);
-            backdrop-filter: blur(3px);
-            -webkit-backdrop-filter: blur(3px);
-        }
-
         /* Interactions */
         .active-scale-98:active { transform: scale(0.98); }
 
@@ -174,29 +167,6 @@
         <span id="appToastText">Notification</span>
     </div>
 
-    <!-- PRODUCT BATTLECARD / USP MODAL -->
-    <div id="battlecardModal" class="fixed inset-0 z-50 modal-backdrop hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 w-full max-w-md overflow-hidden flex flex-col max-h-100dvh">
-            <div class="bg-sbi-gradient px-5 py-4 flex items-center justify-between text-white">
-                <h3 id="bcModalTitle" class="text-base font-extrabold leading-tight">Product USPs</h3>
-                <button type="button" onclick="closeBattlecard()" class="w-8 h-8 rounded-full bg-white bg-opacity-20 flex items-center justify-center text-white active:scale-95">
-                    <i class="fas fa-times text-sm"></i>
-                </button>
-            </div>
-            <div id="bcModalBody" class="p-5 overflow-y-auto flex flex-col gap-3 text-xs text-gray-700">
-                <!-- Populated dynamically -->
-            </div>
-            <div class="px-5 py-3.5 bg-gray-50 border-t border-gray-100 flex items-center gap-2.5">
-                <button type="button" id="bcShareBtn" class="flex-1 bg-green-500 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active-scale-98">
-                    <i class="fab fa-whatsapp text-sm"></i> Share USPs
-                </button>
-                <button type="button" id="bcOpenCalcBtn" class="flex-1 bg-sbiDark text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active-scale-98">
-                    <i class="fas fa-calculator text-xs"></i> Open Quote
-                </button>
-            </div>
-        </div>
-    </div>
-
     <!-- APP HEADER (ONLY SIMBA & ENDORSE) -->
     <nav id="main-nav" class="fixed top-0 left-0 w-full z-40 bg-white shadow-sm border-b border-gray-100 h-14 flex items-center hidden">
         <div class="px-3 md:px-4 w-full max-w-3xl mx-auto flex justify-between items-center">
@@ -220,7 +190,7 @@
     <!-- MAIN APP CONTAINER -->
     <main id="app-container" class="flex-grow flex flex-col pt-14">
         
-        <!-- 0. WELCOME / LOGIN VIEW (NAME ONLY — NO CONTACT NUMBER FIELD) -->
+        <!-- 0. WELCOME / LOGIN VIEW (NAME ONLY) -->
         <div id="welcomeScreenView" class="app-view flex flex-col items-center justify-center min-h-100dvh px-5 w-full max-w-3xl mx-auto transition-opacity duration-300 fixed inset-0 bg-sbiLight z-40">
             <div class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100 w-full text-center max-w-md">
                 
@@ -351,7 +321,7 @@
             </footer>
         </div>
 
-        <!-- 2. QUOTE PAGE VIEW (CLEAN CARDS WITH 1-TAP USPs) -->
+        <!-- 2. QUOTE PAGE VIEW (CLEAN PRODUCT CARDS — USPs REMOVED) -->
         <div id="quotePageView" class="app-view hidden flex-grow px-5 pt-5 transition-opacity duration-300 w-full max-w-3xl mx-auto">
             <button type="button" onclick="navigateTo('homeView')" class="mb-5 bg-white text-gray-600 active:bg-gray-100 px-4 py-2 rounded-full text-sm font-medium flex items-center gap-2 shadow-sm border border-gray-100 w-max">
                 <i class="fas fa-arrow-left"></i> Back to Dashboard
@@ -362,40 +332,22 @@
             </div>
             
             <div class="flex flex-col gap-3">
-                <!-- Super Health -->
-                <div class="bg-white rounded-2xl p-3-5 shadow-sm border border-gray-100 transition-colors border-l-4 border-l-sbiBlue flex items-center gap-3">
-                    <div onclick="openCalculator('super_health.html', 'quotePageView')" class="flex items-center gap-3-5 flex-grow cursor-pointer min-w-0">
-                        <div class="w-11 h-11 bg-blue-50 rounded-full flex items-center justify-center flex-shrink-0"><i class="fas fa-shield-alt text-lg text-sbiBlue"></i></div>
-                        <h3 class="text-15px font-bold text-sbiDark truncate">Super Health</h3>
-                    </div>
-                    <button type="button" onclick="openBattlecard('super_health')" class="bg-blue-50 text-sbiBlue px-2.5 py-1.5 rounded-lg text-10px font-extrabold uppercase tracking-wider flex items-center gap-1 flex-shrink-0 active-scale-98">
-                        <i class="fas fa-bolt"></i> USPs
-                    </button>
-                    <i onclick="openCalculator('super_health.html', 'quotePageView')" class="fas fa-chevron-right text-gray-300 text-sm cursor-pointer pl-1"></i>
+                <div onclick="openCalculator('super_health.html', 'quotePageView')" class="bg-white rounded-2xl p-3-5 shadow-sm border border-gray-100 active:bg-blue-50 transition-colors border-l-4 border-l-sbiBlue flex items-center gap-3-5 cursor-pointer">
+                    <div class="w-11 h-11 bg-blue-50 rounded-full flex items-center justify-center flex-shrink-0"><i class="fas fa-shield-alt text-lg text-sbiBlue"></i></div>
+                    <h3 class="text-15px font-bold text-sbiDark">Super Health</h3>
+                    <i class="fas fa-chevron-right text-gray-300 ml-auto text-sm"></i>
                 </div>
                 
-                <!-- Health Alpha - Select -->
-                <div class="bg-white rounded-2xl p-3-5 shadow-sm border border-gray-100 transition-colors border-l-4 border-l-sbiPurple flex items-center gap-3">
-                    <div onclick="openCalculator('health_alpha.html', 'quotePageView')" class="flex items-center gap-3-5 flex-grow cursor-pointer min-w-0">
-                        <div class="w-11 h-11 bg-purple-50 rounded-full flex items-center justify-center flex-shrink-0"><i class="fas fa-heartbeat text-lg text-sbiPurple"></i></div>
-                        <h3 class="text-15px font-bold text-sbiDark truncate">Health Alpha - Select</h3>
-                    </div>
-                    <button type="button" onclick="openBattlecard('health_alpha')" class="bg-purple-50 text-sbiPurple px-2.5 py-1.5 rounded-lg text-10px font-extrabold uppercase tracking-wider flex items-center gap-1 flex-shrink-0 active-scale-98">
-                        <i class="fas fa-bolt"></i> USPs
-                    </button>
-                    <i onclick="openCalculator('health_alpha.html', 'quotePageView')" class="fas fa-chevron-right text-gray-300 text-sm cursor-pointer pl-1"></i>
+                <div onclick="openCalculator('health_alpha.html', 'quotePageView')" class="bg-white rounded-2xl p-3-5 shadow-sm border border-gray-100 active:bg-purple-50 transition-colors border-l-4 border-l-sbiPurple flex items-center gap-3-5 cursor-pointer">
+                    <div class="w-11 h-11 bg-purple-50 rounded-full flex items-center justify-center flex-shrink-0"><i class="fas fa-heartbeat text-lg text-sbiPurple"></i></div>
+                    <h3 class="text-15px font-bold text-sbiDark">Health Alpha - Select</h3>
+                    <i class="fas fa-chevron-right text-gray-300 ml-auto text-sm"></i>
                 </div>
 
-                <!-- Super Top-Up -->
-                <div class="bg-white rounded-2xl p-3-5 shadow-sm border border-gray-100 transition-colors border-l-4 border-l-teal-500 flex items-center gap-3">
-                    <div onclick="openCalculator('super_top_up.html', 'quotePageView')" class="flex items-center gap-3-5 flex-grow cursor-pointer min-w-0">
-                        <div class="w-11 h-11 bg-teal-50 rounded-full flex items-center justify-center flex-shrink-0"><i class="fas fa-layer-group text-lg text-teal-500"></i></div>
-                        <h3 class="text-15px font-bold text-sbiDark truncate">Super Top-Up</h3>
-                    </div>
-                    <button type="button" onclick="openBattlecard('super_top_up')" class="bg-teal-50 text-teal-600 px-2.5 py-1.5 rounded-lg text-10px font-extrabold uppercase tracking-wider flex items-center gap-1 flex-shrink-0 active-scale-98">
-                        <i class="fas fa-bolt"></i> USPs
-                    </button>
-                    <i onclick="openCalculator('super_top_up.html', 'quotePageView')" class="fas fa-chevron-right text-gray-300 text-sm cursor-pointer pl-1"></i>
+                <div onclick="openCalculator('super_top_up.html', 'quotePageView')" class="bg-white rounded-2xl p-3-5 shadow-sm border border-gray-100 active:bg-teal-50 transition-colors border-l-4 border-l-teal-500 flex items-center gap-3-5 cursor-pointer">
+                    <div class="w-11 h-11 bg-teal-50 rounded-full flex items-center justify-center flex-shrink-0"><i class="fas fa-layer-group text-lg text-teal-500"></i></div>
+                    <h3 class="text-15px font-bold text-sbiDark">Super Top-Up</h3>
+                    <i class="fas fa-chevron-right text-gray-300 ml-auto text-sm"></i>
                 </div>
             </div>
         </div>
@@ -804,78 +756,6 @@
             document.getElementById('calcLoader').classList.remove('hidden');
             navigateTo('calculatorView');
             document.body.classList.add('overflow-hidden'); 
-        }
-
-        // --- 1-TAP PRODUCT BATTLECARDS / USP SUMMARY MODAL ---
-        const PRODUCT_BATTLECARDS = {
-            'super_health': {
-                title: 'Super Health — Key USPs',
-                calcUrl: 'super_health.html',
-                prodLabel: 'Super Health',
-                highlights: [
-                    { badge: 'SBI Magic Effect (Up to 7x Cover)', text: '₹15L base policy stacks up to ₹1.05 Cr effective scope across ReInstate, Super NCB, Accidental 4x, and Critical Illness 3x Multiplier.' },
-                    { badge: '4 Variants', text: 'Prime (₹3L–₹20L), Platinum (₹5L–₹1Cr), Platinum Infinite (Unlimited), and Elite (₹50L–₹2Cr with global cover).' },
-                    { badge: 'Claim Shield & Day-1 Cover', text: 'Covers non-payable consumable items (Annexure II) under Claim Shield and offers Day-1 restoration.' },
-                    { badge: 'Multi-Year Discounts', text: 'Save 4% on 2-Year and 6% on 3-Year policies, plus Section 80D tax savings.' }
-                ]
-            },
-            'health_alpha': {
-                title: 'Health Alpha - Select — Key USPs',
-                calcUrl: 'health_alpha.html',
-                prodLabel: 'Health Alpha - Select',
-                highlights: [
-                    { badge: 'Endless Sum Insured & 1000% NCB', text: 'Endless Sum Insured option with cumulative bonus stacking up to 10x (1000%) of base Sum Insured.' },
-                    { badge: '1 to 5 Year Tenures', text: 'Multi-year discounts up to 5 years, Welcome Discount, and 10% Preferred Network Hospital discount.' },
-                    { badge: 'Customizable Waiting Periods', text: 'Flexible PED waiting period options and coverage for Gym & Sports Injuries and Adventure Sports.' },
-                    { badge: 'Modern & Global Treatments', text: 'Covers advanced robotic treatments, AYUSH up to Sum Insured, and optional global cover.' }
-                ]
-            },
-            'super_top_up': {
-                title: 'Super Top-Up — Key USPs',
-                calcUrl: 'super_top_up.html',
-                prodLabel: 'Super Top-Up',
-                highlights: [
-                    { badge: 'High Cover Upgrade', text: 'Match aggregate deductible to existing ₹3L–₹10L employer or base policy and add ₹15L–₹50L cover at low premium.' },
-                    { badge: 'Aggregate Deductible', text: 'Applies to total medical bills in a policy year rather than per single hospitalization.' },
-                    { badge: 'No Room Rent Capping', text: 'Single Private A/C room eligibility with no sub-limits on ICU or doctor fees.' },
-                    { badge: 'Section 80D Tax Benefit', text: 'Full annual premium qualifies for Section 80D income tax deduction.' }
-                ]
-            }
-        };
-
-        function openBattlecard(key) {
-            const data = PRODUCT_BATTLECARDS[key];
-            if (!data) return;
-
-            document.getElementById('bcModalTitle').innerText = data.title;
-            const body = document.getElementById('bcModalBody');
-            body.innerHTML = data.highlights.map(h => `
-                <div class="bg-purple-50 bg-opacity-60 border border-purple-100 rounded-xl p-3">
-                    <div class="font-extrabold text-sbiPurple text-xs mb-1 flex items-center gap-1.5">
-                        <i class="fas fa-check-circle text-sbiBlue"></i> ${h.badge}
-                    </div>
-                    <p class="text-xs text-gray-600 leading-relaxed">${h.text}</p>
-                </div>
-            `).join('');
-
-            const advisorName = getAdvisorName();
-            const waBtn = document.getElementById('bcShareBtn');
-            waBtn.onclick = function() {
-                const bulletText = data.highlights.map(h => `✅ *${h.badge}:* ${h.text}`).join('\n\n');
-                shareOnWhatsApp(`*🛡️ SBI General Insurance — ${data.prodLabel}*\n\n${bulletText}\n\n👤 *Advisor:* ${advisorName}`);
-            };
-
-            const calcBtn = document.getElementById('bcOpenCalcBtn');
-            calcBtn.onclick = function() {
-                closeBattlecard();
-                openCalculator(data.calcUrl, 'quotePageView');
-            };
-
-            document.getElementById('battlecardModal').classList.remove('hidden');
-        }
-
-        function closeBattlecard() {
-            document.getElementById('battlecardModal').classList.add('hidden');
         }
 
         // --- DOWNLOADS LOGIC ---
