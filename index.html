@@ -275,6 +275,15 @@
                         </div>
                         <i class="fas fa-chevron-right text-gray-300 ml-auto text-xs"></i>
                     </div>
+
+                    <!-- NEW MODULE: SUPPORT TOOLS (Opens supporttools.html from repository) -->
+                    <div class="glass-card p-3 rounded-2xl active-scale-98 transition-transform cursor-pointer border-l-4 border-l-teal-500 flex items-center gap-3" onclick="openCalculator('supporttools.html', 'homeView')">
+                        <div class="w-10 h-10 bg-teal-50 text-teal-500 rounded-full flex items-center justify-center text-base flex-shrink-0"><i class="fas fa-tools"></i></div>
+                        <div>
+                            <h3 class="text-15px font-bold text-gray-900 leading-tight">Support Tools</h3>
+                        </div>
+                        <i class="fas fa-chevron-right text-gray-300 ml-auto text-xs"></i>
+                    </div>
                 </div>
             </div>
 
@@ -447,7 +456,7 @@
             </div>
         </div>
         
-        <!-- 4. IFRAME CALCULATOR VIEW -->
+        <!-- 4. IFRAME CALCULATOR / SUPPORT TOOLS VIEW -->
         <div id="calculatorView" class="app-view hidden flex-grow flex flex-col bg-white transition-opacity duration-300">
             <div class="w-full max-w-3xl mx-auto bg-white border-b border-gray-100 shadow-sm z-10 px-4 py-2 flex items-center">
                 <button type="button" onclick="navigateTo(currentCalcBackTarget)" class="text-gray-700 font-medium flex items-center gap-2 p-2 -ml-2 rounded-lg">
@@ -504,7 +513,6 @@
         }
 
         // --- REPOSITORY-ONLY MULTI-BANNER AUTO-SCROLLING CAROUSEL (NO INBUILT FALLBACK BANNER) ---
-        // Loads ONLY banners uploaded to your GitHub repository (banner.jpg, banner1.jpg .. banner5.jpg / .png / .jpeg / .webp)
         const BANNER_AUTO_SCROLL_MS = 4000;
         const REPO_BANNER_SLOTS = [
             ['./banner.jpg', './banner.png', './banner.jpeg', './banner.webp'],
