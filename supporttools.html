@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Support Tools</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --sb-purple: #7E22CE;
+  --sb-cyan: #0284C7;
+  --sb-teal: #0D9488;
+  --sb-bg: #F8F9FB;
+  --sb-text: #1E293B;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--sb-bg);
+  color: var(--sb-text);
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Exact Sales Buddy Logo Gradient (Purple -> Cyan) */
+.sb-brand-gradient {
+  background: linear-gradient(90deg, #6B21A8 0%, #7E22CE 35%, #0284C7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Exact Sales Buddy Endorse/Action Pill Gradient */
+.sb-action-gradient {
+  background: linear-gradient(90deg, #581C87 0%, #0284C7 100%);
+}
+
+.sb-action-gradient:hover {
+  background: linear-gradient(90deg, #4C1D95 0%, #0369A1 100%);
+}
+
+/* Exact Sales Buddy Horizontal Product Card with Left Accent Bar */
+.sb-option-card {
+  background: #FFFFFF;
+  border-radius: 18px;
+  border: 1px solid #F1F5F9;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sb-option-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -6px rgba(15, 23, 42, 0.09);
+}
+
+.sb-option-card:active {
+  transform: scale(0.99);
+}
+
+.sb-accent-cyan {
+  border-left: 4.5px solid #0EA5E9;
+}
+
+.sb-accent-purple {
+  border-left: 4.5px solid #7E22CE;
+}
+
+.sb-accent-teal {
+  border-left: 4.5px solid #14B8A6;
+}
+
+.sb-back-pill {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+}
+
+.sb-back-pill:hover {
+  background: #F8FAFC;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #F8FAFC; }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Hidden File & Camera Inputs -->
+  <input id="universalFileInput" type="file" class="hidden" onchange="onUniversalFileSelected(event)" />
+  <input id="cameraCaptureInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="onCameraCaptureSelected(event)" />
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- =================================================================== -->
+  <!-- VIEW 1: MODULE SELECTOR (Header Removed & Cleanly Aligned)          -->
+  <!-- =================================================================== -->
+  <main id="dashboardHomeView" class="flex-1 flex flex-col justify-center max-w-md w-full mx-auto px-4 py-8">
+
+    <div class="space-y-4">
+      <!-- Scan to PDF (Cyan accent like Super Health) -->
+      <button onclick="switchModule('scan-to-pdf')" class="w-full sb-option-card sb-accent-cyan px-5 py-4 flex items-center justify-between text-left focus:outline-none">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 rounded-full bg-[#F0F9FF] text-[#0284C7] flex items-center justify-center shrink-0">
+            <i data-lucide="camera" class="w-5 h-5"></i>
+          </div>
+          <span class="text-base font-bold text-[#1E293B]">Scan to PDF</span>
+        </div>
+        <i data-lucide="chevron-right" class="w-5 h-5 text-slate-300"></i>
+      </button>
+
+      <!-- Images to PDF (Purple/Magenta accent like Health Alpha - Select) -->
+      <button onclick="switchModule('images-to-pdf')" class="w-full sb-option-card sb-accent-purple px-5 py-4 flex items-center justify-between text-left focus:outline-none">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 rounded-full bg-[#FAF5FF] text-[#7E22CE] flex items-center justify-center shrink-0">
+            <i data-lucide="images" class="w-5 h-5"></i>
+          </div>
+          <span class="text-base font-bold text-[#1E293B]">Images to PDF</span>
+        </div>
+        <i data-lucide="chevron-right" class="w-5 h-5 text-slate-300"></i>
+      </button>
+
+      <!-- Compress PDF (Teal accent like Super Top-Up) -->
+      <button onclick="switchModule('compress-pdf')" class="w-full sb-option-card sb-accent-teal px-5 py-4 flex items-center justify-between text-left focus:outline-none">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 rounded-full bg-[#F0FDFA] text-[#0D9488] flex items-center justify-center shrink-0">
+            <i data-lucide="layers" class="w-5 h-5"></i>
+          </div>
+          <span class="text-base font-bold text-[#1E293B]">Compress PDF</span>
+        </div>
+        <i data-lucide="chevron-right" class="w-5 h-5 text-slate-300"></i>
+      </button>
+    </div>
+  </main>
+
+  <!-- =================================================================== -->
+  <!-- VIEW 2: DEDICATED MODULE WORKSPACE                                  -->
+  <!-- =================================================================== -->
+  <section id="moduleWorkspaceView" class="hidden flex-1 max-w-2xl w-full mx-auto px-5 pt-5 pb-12">
+    <!-- Sales Buddy "Back to Dashboard" Pill -->
+    <div class="mb-5">
+      <button onclick="switchModule('home')" class="sb-back-pill px-4 py-2 rounded-full inline-flex items-center gap-2 text-xs font-semibold text-slate-600 focus:outline-none">
+        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+        <span>Back to Dashboard</span>
+      </button>
+    </div>
+
+    <h2 id="workspaceHeaderTitle" class="text-2xl font-extrabold text-[#1E293B] tracking-tight mb-5">Scan to PDF</h2>
+
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+      <div id="workspaceMainStage" class="md:col-span-8 sb-option-card sb-accent-cyan p-5"></div>
+      <aside class="md:col-span-4 sb-option-card p-5">
+        <div id="workspaceRightPanel"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- RESULT MODAL                                                        -->
+  <!-- =================================================================== -->
+  <div id="resultModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center space-y-4">
+      <div class="w-12 h-12 rounded-full bg-[#F0FDFA] text-[#0D9488] flex items-center justify-center mx-auto">
+        <i data-lucide="check" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 id="resultModalTitle" class="text-base font-extrabold text-[#1E293B]">PDF Ready</h3>
+        <p id="resultModalSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
+      </div>
+      <div id="resultModalStats" class="hidden text-left"></div>
+      <div class="pt-1 flex flex-col gap-2.5">
+        <button onclick="downloadOutputPdf()" class="w-full py-3 px-5 rounded-full sb-action-gradient text-white font-bold text-sm shadow-md inline-flex items-center justify-center gap-2">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Download PDF</span>
+        </button>
+        <button onclick="sendOutputToCompressor()" class="w-full py-2.5 px-4 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs inline-flex items-center justify-center gap-1.5">
+          <i data-lucide="layers" class="w-3.5 h-3.5 text-[#0D9488]"></i>
+          <span>Compress PDF</span>
+        </button>
+        <button onclick="closeResultModal()" class="w-full py-1.5 text-xs font-semibold text-slate-400 hover:text-slate-600">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+// ============================================================================
+// MODULE: js/state.js — Shared State & Core Utilities (Support Tools)
+// ============================================================================
+if (window.pdfjsLib) {
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+window.SupportState = {
+  activeModule: 'home', // 'home' | 'scan-to-pdf' | 'images-to-pdf' | 'compress-pdf'
+  // Scan to PDF state
+  scanItems: [], // [{ id, name, rawDataUrl, filteredDataUrl, filter, rotation }]
+  scanConfig: {
+    filter: 'bw' // 'bw' | 'grayscale' | 'color'
+  },
+  // Images to PDF state
+  imageItems: [], // [{ id, name, size, dataUrl, rotation }]
+  imgConfig: {
+    orientation: 'portrait', // 'portrait' | 'landscape'
+    pageSize: 'a4',          // 'a4' | 'letter' | 'fit'
+    margin: 'small'          // 'none' | 'small' | 'large'
+  },
+  // Compress PDF state
+  compressFile: null, // { name, size, bytes, pageCount, pages: [{ pageNum, thumbUrl, width, height }] }
+  compressConfig: {
+    level: 'recommended', // 'extreme' | 'recommended' | 'high'
+    qualityPct: 72
+  },
+  // Output state
+  outputBlob: null,
+  outputFilename: 'document.pdf',
+  outputBytes: null
+};
+
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+
+function formatBytes(bytes) {
+  if (!bytes || bytes <= 0) return '0 KB';
+  const kb = bytes / 1024;
+  if (kb < 1024) return kb.toFixed(1) + ' KB';
+  return (kb / 1024).toFixed(2) + ' MB';
+}
+
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
+  const el = document.createElement('div');
+  const bg = type === 'success' ? 'bg-teal-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-900';
+  el.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 pointer-events-auto transition-all`;
+  el.innerHTML = `<span>${escapeHtml(msg)}</span>`;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), 200);
+  }, 2400);
+}
+
+function readFileAsDataURL(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.readAsDataURL(file);
+  });
+}
+
+async function rotateImageDataUrl(dataUrl, degrees) {
+  const norm = ((degrees % 360) + 360) % 360;
+  if (norm === 0) return dataUrl;
+  const img = new Image();
+  img.src = dataUrl;
+  await new Promise(r => { img.onload = r; });
+  const c = document.createElement('canvas');
+  if (norm === 90 || norm === 270) {
+    c.width = img.height;
+    c.height = img.width;
+  } else {
+    c.width = img.width;
+    c.height = img.height;
+  }
+  const ctx = c.getContext('2d');
+  ctx.translate(c.width / 2, c.height / 2);
+  ctx.rotate((norm * Math.PI) / 180);
+  ctx.drawImage(img, -img.width / 2, -img.height / 2);
+  return c.toDataURL('image/jpeg', 0.92);
+}
+
+// ============================================================================
+// MODULE: js/modules/scanToPdf.js — Scan to PDF
+// ============================================================================
+let activeScanStream = null;
+
+async function applyScanFilterToDataUrl(rawDataUrl, filterMode) {
+  if (filterMode === 'color') return rawDataUrl;
+  const img = new Image();
+  img.src = rawDataUrl;
+  await new Promise(r => { img.onload = r; });
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  const imgData = ctx.getImageData(0, 0, c.width, c.height);
+  const d = imgData.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    if (filterMode === 'bw') {
+      const v = lum > 165 ? 255 : lum < 95 ? 18 : Math.round(((lum - 95) / 70) * 237 + 18);
+      d[i] = d[i + 1] = d[i + 2] = v;
+    } else {
+      d[i] = d[i + 1] = d[i + 2] = Math.round(lum);
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+  return c.toDataURL('image/jpeg', 0.92);
+}
+
+async function addScanCaptureFromDataUrl(rawDataUrl, name) {
+  const filter = window.SupportState.scanConfig.filter;
+  const filteredDataUrl = await applyScanFilterToDataUrl(rawDataUrl, filter);
+  window.SupportState.scanItems.push({
+    id: 'scan_' + Math.random().toString(36).slice(2),
+    name,
+    rawDataUrl,
+    filteredDataUrl,
+    filter,
+    rotation: 0
+  });
+  renderActiveWorkspace();
+}
+
+async function handleScanFileUpload(fileList) {
+  for (const file of Array.from(fileList)) {
+    if (!file.type.startsWith('image/') && !/\.(jpe?g|png|webp)$/i.test(file.name)) continue;
+    const rawDataUrl = await readFileAsDataURL(file);
+    await addScanCaptureFromDataUrl(rawDataUrl, file.name);
+  }
+}
+
+async function startCameraScanner() {
+  const box = document.getElementById('cameraPreviewBox');
+  const video = document.getElementById('cameraVideoEl');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    triggerMobileCameraInput();
+    return;
+  }
+  try {
+    activeScanStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment' }
+    });
+    if (box) box.classList.remove('hidden');
+    if (video) video.srcObject = activeScanStream;
+  } catch (e) {
+    triggerMobileCameraInput();
+  }
+}
+
+function triggerMobileCameraInput() {
+  const inp = document.getElementById('cameraCaptureInput');
+  if (inp) {
+    inp.value = '';
+    inp.click();
+  }
+}
+
+async function captureCameraFrame() {
+  const video = document.getElementById('cameraVideoEl');
+  if (!video) return;
+  const c = document.createElement('canvas');
+  c.width = video.videoWidth || 640;
+  c.height = video.videoHeight || 480;
+  c.getContext('2d').drawImage(video, 0, 0);
+  const rawUrl = c.toDataURL('image/jpeg', 0.92);
+  await addScanCaptureFromDataUrl(rawUrl, `Scan_${window.SupportState.scanItems.length + 1}.jpg`);
+  showToast('Page captured', 'success');
+}
+
+function stopCameraScanner() {
+  if (activeScanStream) {
+    activeScanStream.getTracks().forEach(t => t.stop());
+    activeScanStream = null;
+  }
+  const box = document.getElementById('cameraPreviewBox');
+  if (box) box.classList.add('hidden');
+}
+
+async function setScanFilterMode(mode) {
+  window.SupportState.scanConfig.filter = mode;
+  for (const item of window.SupportState.scanItems) {
+    item.filter = mode;
+    item.filteredDataUrl = await applyScanFilterToDataUrl(item.rawDataUrl, mode);
+  }
+  renderActiveWorkspace();
+}
+
+function moveScanItem(idx, delta) {
+  const arr = window.SupportState.scanItems;
+  const target = idx + delta;
+  if (target < 0 || target >= arr.length) return;
+  const tmp = arr[idx];
+  arr[idx] = arr[target];
+  arr[target] = tmp;
+  renderActiveWorkspace();
+}
+
+function rotateScanItem(idx) {
+  const item = window.SupportState.scanItems[idx];
+  if (!item) return;
+  item.rotation = ((item.rotation || 0) + 90) % 360;
+  renderActiveWorkspace();
+}
+
+function removeScanItem(idx) {
+  window.SupportState.scanItems.splice(idx, 1);
+  renderActiveWorkspace();
+}
+
+async function runScanToPdfEngine() {
+  if (window.SupportState.scanItems.length === 0) {
+    showToast('Capture or select at least one page first', 'error');
+    return;
+  }
+  stopCameraScanner();
+  const { PDFDocument } = window.PDFLib;
+  const pdfDoc = await PDFDocument.create();
+
+  for (const item of window.SupportState.scanItems) {
+    const rotatedUrl = await rotateImageDataUrl(item.filteredDataUrl, item.rotation || 0);
+    const imgBuf = await fetch(rotatedUrl).then(r => r.arrayBuffer());
+    const embedded = await pdfDoc.embedJpg(imgBuf);
+    const page = pdfDoc.addPage([595.28, 841.89]);
+    const scale = Math.min(555 / embedded.width, 800 / embedded.height);
+    const w = embedded.width * scale;
+    const h = embedded.height * scale;
+    page.drawImage(embedded, {
+      x: (595.28 - w) / 2,
+      y: (841.89 - h) / 2,
+      width: w,
+      height: h
+    });
+  }
+
+  const outBytes = await pdfDoc.save();
+  presentResultModal({
+    title: 'Scan to PDF Ready',
+    subtitle: `${window.SupportState.scanItems.length} page(s) • ${formatBytes(outBytes.byteLength)}`,
+    filename: 'scanned_document.pdf',
+    bytes: outBytes,
+    statsHtml: ''
+  });
+}
+
+// ============================================================================
+// MODULE: js/modules/imagesToPdf.js — Images to PDF
+// ============================================================================
+async function handleImagesUpload(fileList) {
+  for (const file of Array.from(fileList)) {
+    if (!file.type.startsWith('image/') && !/\.(jpe?g|png|webp)$/i.test(file.name)) continue;
+    const dataUrl = await readFileAsDataURL(file);
+    window.SupportState.imageItems.push({
+      id: 'img_' + Math.random().toString(36).slice(2),
+      name: file.name,
+      size: file.size,
+      dataUrl,
+      rotation: 0
+    });
+  }
+  renderActiveWorkspace();
+}
+
+function moveImageItem(idx, delta) {
+  const arr = window.SupportState.imageItems;
+  const target = idx + delta;
+  if (target < 0 || target >= arr.length) return;
+  const tmp = arr[idx];
+  arr[idx] = arr[target];
+  arr[target] = tmp;
+  renderActiveWorkspace();
+}
+
+function rotateImageItem(idx) {
+  const item = window.SupportState.imageItems[idx];
+  if (!item) return;
+  item.rotation = ((item.rotation || 0) + 90) % 360;
+  renderActiveWorkspace();
+}
+
+function removeImageItem(idx) {
+  window.SupportState.imageItems.splice(idx, 1);
+  renderActiveWorkspace();
+}
+
+function setImgConfig(key, val) {
+  window.SupportState.imgConfig[key] = val;
+  renderActiveWorkspace();
+}
+
+async function runImagesToPdfEngine() {
+  if (window.SupportState.imageItems.length === 0) {
+    showToast('Select at least one image first', 'error');
+    return;
+  }
+  const { PDFDocument } = window.PDFLib;
+  const pdfDoc = await PDFDocument.create();
+  const cfg = window.SupportState.imgConfig;
+  const marginMap = { none: 0, small: 24, large: 52 };
+  const margin = marginMap[cfg.margin] ?? 24;
+
+  for (const item of window.SupportState.imageItems) {
+    const finalUrl = await rotateImageDataUrl(item.dataUrl, item.rotation || 0);
+    const imgBytes = await fetch(finalUrl).then(r => r.arrayBuffer());
+    const embedded = finalUrl.startsWith('data:image/png')
+      ? await pdfDoc.embedPng(imgBytes)
+      : await pdfDoc.embedJpg(imgBytes);
+
+    let pageW = 595.28;
+    let pageH = 841.89;
+    if (cfg.pageSize === 'letter') {
+      pageW = 612;
+      pageH = 792;
+    } else if (cfg.pageSize === 'fit') {
+      pageW = embedded.width + margin * 2;
+      pageH = embedded.height + margin * 2;
+    }
+    if (cfg.pageSize !== 'fit' && cfg.orientation === 'landscape') {
+      const tmp = pageW;
+      pageW = pageH;
+      pageH = tmp;
+    }
+
+    const page = pdfDoc.addPage([pageW, pageH]);
+    const availW = Math.max(50, pageW - margin * 2);
+    const availH = Math.max(50, pageH - margin * 2);
+    const scale = cfg.pageSize === 'fit' ? 1 : Math.min(availW / embedded.width, availH / embedded.height);
+    const drawW = embedded.width * scale;
+    const drawH = embedded.height * scale;
+
+    page.drawImage(embedded, {
+      x: (pageW - drawW) / 2,
+      y: (pageH - drawH) / 2,
+      width: drawW,
+      height: drawH
+    });
+  }
+
+  const outBytes = await pdfDoc.save();
+  presentResultModal({
+    title: 'Images to PDF Ready',
+    subtitle: `${window.SupportState.imageItems.length} image(s) • ${formatBytes(outBytes.byteLength)}`,
+    filename: 'images_converted.pdf',
+    bytes: outBytes,
+    statsHtml: ''
+  });
+}
+
+// ============================================================================
+// MODULE: js/modules/compressPdf.js — Compress PDF
+// ============================================================================
+async function handleCompressPdfUpload(file) {
+  if (!file) return;
+  const buf = await file.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  await loadPdfBytesIntoCompressor(bytes, file.name);
+}
+
+async function loadPdfBytesIntoCompressor(uint8Bytes, filename) {
+  const copy = uint8Bytes.slice(0);
+  const pages = [];
+  let pageCount = 1;
+
+  if (window.pdfjsLib) {
+    try {
+      const pdf = await window.pdfjsLib.getDocument({ data: copy }).promise;
+      pageCount = pdf.numPages;
+      for (let i = 1; i <= pageCount; i++) {
+        const page = await pdf.getPage(i);
+        const vp = page.getViewport({ scale: 1.15 });
+        const c = document.createElement('canvas');
+        c.width = vp.width;
+        c.height = vp.height;
+        await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+        pages.push({
+          pageNum: i,
+          thumbUrl: c.toDataURL('image/jpeg', 0.88),
+          width: vp.width,
+          height: vp.height
+        });
+      }
+    } catch (e) {
+      console.warn('PDF.js render warning:', e);
+    }
+  }
+
+  window.SupportState.compressFile = {
+    name: filename,
+    size: uint8Bytes.byteLength,
+    bytes: uint8Bytes,
+    pageCount,
+    pages
+  };
+  renderActiveWorkspace();
+}
+
+function setCompressLevel(level) {
+  window.SupportState.compressConfig.level = level;
+  window.SupportState.compressConfig.qualityPct = level === 'extreme' ? 45 : level === 'recommended' ? 70 : 88;
+  renderActiveWorkspace();
+}
+
+function setCompressQualityPct(val) {
+  window.SupportState.compressConfig.qualityPct = Math.min(95, Math.max(30, parseInt(val, 10) || 70));
+  renderActiveWorkspace();
+}
+
+async function runCompressPdfEngine() {
+  if (!window.SupportState.compressFile) {
+    showToast('Select a PDF file first', 'error');
+    return;
+  }
+  const f = window.SupportState.compressFile;
+  const cfg = window.SupportState.compressConfig;
+  const origSize = f.size;
+  const { PDFDocument } = window.PDFLib;
+  const outDoc = await PDFDocument.create();
+  const qualityRatio = (cfg.qualityPct || 70) / 100;
+
+  if (f.pages && f.pages.length && cfg.level !== 'high') {
+    for (const p of f.pages) {
+      const img = new Image();
+      img.src = p.thumbUrl;
+      await new Promise(r => { img.onload = r; });
+      const scale = cfg.level === 'extreme' ? 0.68 : 0.85;
+      const c = document.createElement('canvas');
+      c.width = Math.max(300, Math.round(img.width * scale));
+      c.height = Math.max(400, Math.round(img.height * scale));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const reencodedUrl = c.toDataURL('image/jpeg', qualityRatio);
+      const jpgBuf = await fetch(reencodedUrl).then(r => r.arrayBuffer());
+      const embedded = await outDoc.embedJpg(jpgBuf);
+      const page = outDoc.addPage([595.28, 841.89]);
+      page.drawImage(embedded, { x: 0, y: 0, width: 595.28, height: 841.89 });
+    }
+  } else {
+    const srcDoc = await PDFDocument.load(f.bytes, { ignoreEncryption: true });
+    const copied = await outDoc.copyPages(srcDoc, srcDoc.getPageIndices());
+    copied.forEach(p => outDoc.addPage(p));
+  }
+
+  const outBytes = await outDoc.save({ useObjectStreams: true });
+  const finalSize = outBytes.byteLength;
+  const savedPct = origSize > finalSize ? Math.max(1, Math.round((1 - finalSize / origSize) * 100)) : 0;
+
+  presentResultModal({
+    title: 'Compressed PDF Ready',
+    subtitle: `${formatBytes(origSize)} → ${formatBytes(finalSize)}`,
+    filename: f.name.replace(/\.pdf$/i, '') + '_compressed.pdf',
+    bytes: outBytes,
+    statsHtml: `
+      <div class="flex items-center justify-between p-3.5 rounded-xl bg-teal-50 border border-teal-200">
+        <span class="text-xs font-extrabold text-slate-800">${formatBytes(origSize)} &rarr; ${formatBytes(finalSize)}</span>
+        ${savedPct > 0 ? `<span class="px-2.5 py-0.5 rounded-full bg-teal-600 text-white text-xs font-bold">-${savedPct}%</span>` : ''}
+      </div>
+    `
+  });
+}
+
+// ============================================================================
+// MODULE: js/app.js — Router & Sales Buddy Styled Module Controller
+// ============================================================================
+function switchModule(moduleId) {
+  stopCameraScanner();
+  window.SupportState.activeModule = moduleId;
+
+  const homeEl = document.getElementById('dashboardHomeView');
+  const workEl = document.getElementById('moduleWorkspaceView');
+
+  if (moduleId === 'home') {
+    homeEl.classList.remove('hidden');
+    workEl.classList.add('hidden');
+  } else {
+    homeEl.classList.add('hidden');
+    workEl.classList.remove('hidden');
+    renderActiveWorkspace();
+  }
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function triggerUniversalFileInput() {
+  const inp = document.getElementById('universalFileInput');
+  if (!inp) return;
+  const mod = window.SupportState.activeModule;
+  if (mod === 'compress-pdf') {
+    inp.accept = '.pdf';
+    inp.multiple = false;
+  } else {
+    inp.accept = '.jpg,.jpeg,.png,.webp';
+    inp.multiple = true;
+  }
+  inp.value = '';
+  inp.click();
+}
+
+async function onUniversalFileSelected(e) {
+  const files = e.target && e.target.files;
+  if (!files || !files.length) return;
+  const mod = window.SupportState.activeModule;
+  if (mod === 'scan-to-pdf') {
+    await handleScanFileUpload(files);
+  } else if (mod === 'images-to-pdf') {
+    await handleImagesUpload(files);
+  } else if (mod === 'compress-pdf') {
+    await handleCompressPdfUpload(files[0]);
+  }
+}
+
+async function onCameraCaptureSelected(e) {
+  const files = e.target && e.target.files;
+  if (!files || !files.length) return;
+  await handleScanFileUpload(files);
+}
+
+async function handleWorkspaceDrop(e) {
+  e.preventDefault();
+  const files = e.dataTransfer && e.dataTransfer.files;
+  if (!files || !files.length) return;
+  const mod = window.SupportState.activeModule;
+  if (mod === 'scan-to-pdf') {
+    await handleScanFileUpload(files);
+  } else if (mod === 'images-to-pdf') {
+    await handleImagesUpload(files);
+  } else if (mod === 'compress-pdf') {
+    await handleCompressPdfUpload(files[0]);
+  }
+}
+
+function clearCurrentModuleData() {
+  const mod = window.SupportState.activeModule;
+  if (mod === 'scan-to-pdf') window.SupportState.scanItems = [];
+  if (mod === 'images-to-pdf') window.SupportState.imageItems = [];
+  if (mod === 'compress-pdf') window.SupportState.compressFile = null;
+  renderActiveWorkspace();
+}
+
+function renderActiveWorkspace() {
+  const mod = window.SupportState.activeModule;
+  const stageEl = document.getElementById('workspaceMainStage');
+  const sideEl = document.getElementById('workspaceRightPanel');
+  const titleEl = document.getElementById('workspaceHeaderTitle');
+  const cardWrapper = document.getElementById('workspaceMainStage');
+  if (!stageEl || !sideEl) return;
+
+  // ------------------------------------------------------------------------
+  // MODULE: SCAN TO PDF (Sales Buddy Cyan Accent #0EA5E9)
+  // ------------------------------------------------------------------------
+  if (mod === 'scan-to-pdf') {
+    if (titleEl) titleEl.textContent = 'Scan to PDF';
+    if (cardWrapper) cardWrapper.className = 'md:col-span-8 sb-option-card sb-accent-cyan p-5';
+    const items = window.SupportState.scanItems;
+    const cfg = window.SupportState.scanConfig;
+
+    stageEl.innerHTML = `
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="startCameraScanner()" class="px-4 py-2.5 rounded-full sb-action-gradient text-white text-xs font-bold inline-flex items-center gap-2 shadow-sm">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+              <span>Open Camera</span>
+            </button>
+            <button onclick="triggerUniversalFileInput()" class="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-2">
+              <i data-lucide="image-plus" class="w-4 h-4 text-[#0284C7]"></i>
+              <span>Add Photos</span>
+            </button>
+          </div>
+          ${items.length > 0 ? `<button onclick="clearCurrentModuleData()" class="px-3 py-1.5 rounded-full text-xs font-bold text-rose-600 hover:bg-rose-50">Clear</button>` : ''}
+        </div>
+
+        <div id="cameraPreviewBox" class="hidden bg-slate-900 rounded-2xl p-4 text-center">
+          <video id="cameraVideoEl" autoplay playsinline class="max-h-72 mx-auto rounded-xl border border-slate-700"></video>
+          <div class="mt-3 flex justify-center gap-2">
+            <button onclick="captureCameraFrame()" class="px-6 py-2.5 rounded-full bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-bold inline-flex items-center gap-1.5">
+              <i data-lucide="aperture" class="w-4 h-4"></i>
+              <span>Capture</span>
+            </button>
+            <button onclick="stopCameraScanner()" class="px-4 py-2.5 rounded-full bg-slate-700 text-white text-xs font-semibold">Close</button>
+          </div>
+        </div>
+
+        ${items.length === 0 ? `
+          <div ondragover="event.preventDefault()" ondrop="handleWorkspaceDrop(event)"
+               onclick="startCameraScanner()"
+               class="h-56 rounded-2xl border-2 border-dashed border-sky-200 bg-sky-50/30 hover:border-[#0284C7] cursor-pointer flex flex-col items-center justify-center text-center p-6 transition-colors">
+            <div class="w-14 h-14 rounded-full bg-[#F0F9FF] text-[#0284C7] flex items-center justify-center mb-3">
+              <i data-lucide="camera" class="w-6 h-6"></i>
+            </div>
+            <span class="text-sm font-bold text-[#1E293B]">Tap to Scan</span>
+          </div>
+        ` : `
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            ${items.map((it, idx) => `
+              <div class="bg-white rounded-xl border border-slate-200 p-2.5 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1.5">
+                  <span>Page ${idx + 1}</span>
+                  <button onclick="removeScanItem(${idx})" class="text-rose-500 hover:text-rose-700"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                </div>
+                <div class="h-36 bg-slate-50 rounded-lg flex items-center justify-center overflow-hidden mb-2">
+                  <img src="${it.filteredDataUrl}" class="max-h-full max-w-full object-contain transition-transform" style="transform: rotate(${it.rotation || 0}deg)" />
+                </div>
+                <div class="flex items-center justify-between pt-1.5 border-t border-slate-100">
+                  <div class="flex items-center gap-1">
+                    <button onclick="moveScanItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded hover:bg-slate-100 text-slate-600 disabled:opacity-30"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></button>
+                    <button onclick="moveScanItem(${idx}, 1)" ${idx === items.length - 1 ? 'disabled' : ''} class="p-1 rounded hover:bg-slate-100 text-slate-600 disabled:opacity-30"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                  <button onclick="rotateScanItem(${idx})" class="p-1 rounded hover:bg-slate-100 text-slate-700"><i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      </div>
+    `;
+
+    sideEl.innerHTML = `
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Mode</label>
+          <div class="grid grid-cols-3 gap-2">
+            ${[
+              { id: 'bw', label: 'B&W' },
+              { id: 'grayscale', label: 'Gray' },
+              { id: 'color', label: 'Color' }
+            ].map(f => `
+              <button onclick="setScanFilterMode('${f.id}')" class="py-2.5 px-2 rounded-xl border text-xs font-bold ${cfg.filter === f.id ? 'border-[#0284C7] bg-[#F0F9FF] text-[#0284C7]' : 'border-slate-200 text-slate-600'}">${f.label}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <button onclick="runScanToPdfEngine()" class="w-full py-3.5 px-5 rounded-full sb-action-gradient text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all">
+          <span>Generate PDF</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    `;
+  }
+
+  // ------------------------------------------------------------------------
+  // MODULE: IMAGES TO PDF (Sales Buddy Purple Accent #7E22CE)
+  // ------------------------------------------------------------------------
+  else if (mod === 'images-to-pdf') {
+    if (titleEl) titleEl.textContent = 'Images to PDF';
+    if (cardWrapper) cardWrapper.className = 'md:col-span-8 sb-option-card sb-accent-purple p-5';
+    const items = window.SupportState.imageItems;
+    const cfg = window.SupportState.imgConfig;
+
+    if (items.length === 0) {
+      stageEl.innerHTML = `
+        <div ondragover="event.preventDefault()" ondrop="handleWorkspaceDrop(event)"
+             onclick="triggerUniversalFileInput()"
+             class="h-56 rounded-2xl border-2 border-dashed border-purple-200 bg-purple-50/30 hover:border-[#7E22CE] cursor-pointer flex flex-col items-center justify-center p-6 text-center transition-all">
+          <div class="w-14 h-14 rounded-full bg-[#FAF5FF] text-[#7E22CE] flex items-center justify-center mb-3">
+            <i data-lucide="images" class="w-6 h-6"></i>
+          </div>
+          <span class="text-sm font-bold text-[#1E293B]">Select Images</span>
+        </div>
+      `;
+    } else {
+      stageEl.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <button onclick="triggerUniversalFileInput()" class="px-4 py-2 rounded-full sb-action-gradient text-white text-xs font-bold inline-flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Add Images</span>
+            </button>
+            <button onclick="clearCurrentModuleData()" class="px-3 py-1.5 rounded-full text-xs font-bold text-rose-600 hover:bg-rose-50">Clear</button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            ${items.map((it, idx) => `
+              <div class="bg-white rounded-xl border border-slate-200 p-2.5 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1.5">
+                  <span class="truncate pr-1">${escapeHtml(it.name)}</span>
+                  <button onclick="removeImageItem(${idx})" class="text-rose-500 hover:text-rose-700 shrink-0"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                </div>
+                <div class="h-36 bg-slate-50 rounded-lg flex items-center justify-center overflow-hidden mb-2">
+                  <img src="${it.dataUrl}" class="max-h-full max-w-full object-contain transition-transform" style="transform: rotate(${it.rotation || 0}deg)" />
+                </div>
+                <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between">
+                  <div class="flex items-center gap-1">
+                    <button onclick="moveImageItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded hover:bg-slate-100 text-slate-600 disabled:opacity-30"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></button>
+                    <button onclick="moveImageItem(${idx}, 1)" ${idx === items.length - 1 ? 'disabled' : ''} class="p-1 rounded hover:bg-slate-100 text-slate-600 disabled:opacity-30"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                  <button onclick="rotateImageItem(${idx})" class="p-1 rounded hover:bg-slate-100 text-slate-700"><i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    sideEl.innerHTML = `
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Orientation</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="setImgConfig('orientation','portrait')" class="py-2.5 px-3 rounded-xl border text-xs font-bold ${cfg.orientation === 'portrait' ? 'border-[#7E22CE] bg-[#FAF5FF] text-[#7E22CE]' : 'border-slate-200 text-slate-600'}">Portrait</button>
+            <button onclick="setImgConfig('orientation','landscape')" class="py-2.5 px-3 rounded-xl border text-xs font-bold ${cfg.orientation === 'landscape' ? 'border-[#7E22CE] bg-[#FAF5FF] text-[#7E22CE]' : 'border-slate-200 text-slate-600'}">Landscape</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Page Size</label>
+          <div class="grid grid-cols-3 gap-2">
+            ${[
+              { id: 'a4', label: 'A4' },
+              { id: 'letter', label: 'Letter' },
+              { id: 'fit', label: 'Fit' }
+            ].map(p => `
+              <button onclick="setImgConfig('pageSize','${p.id}')" class="py-2 px-2 rounded-xl border text-xs font-bold ${cfg.pageSize === p.id ? 'border-[#7E22CE] bg-[#FAF5FF] text-[#7E22CE]' : 'border-slate-200 text-slate-600'}">${p.label}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Margin</label>
+          <div class="grid grid-cols-3 gap-2">
+            ${[
+              { id: 'none', label: 'None' },
+              { id: 'small', label: 'Small' },
+              { id: 'large', label: 'Large' }
+            ].map(m => `
+              <button onclick="setImgConfig('margin','${m.id}')" class="py-2 px-2 rounded-xl border text-xs font-bold ${cfg.margin === m.id ? 'border-[#7E22CE] bg-[#FAF5FF] text-[#7E22CE]' : 'border-slate-200 text-slate-600'}">${m.label}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <button onclick="runImagesToPdfEngine()" class="w-full py-3.5 px-5 rounded-full sb-action-gradient text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all">
+          <span>Convert to PDF</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    `;
+  }
+
+  // ------------------------------------------------------------------------
+  // MODULE: COMPRESS PDF (Sales Buddy Teal Accent #14B8A6)
+  // ------------------------------------------------------------------------
+  else if (mod === 'compress-pdf') {
+    if (titleEl) titleEl.textContent = 'Compress PDF';
+    if (cardWrapper) cardWrapper.className = 'md:col-span-8 sb-option-card sb-accent-teal p-5';
+    const f = window.SupportState.compressFile;
+    const cfg = window.SupportState.compressConfig;
+
+    if (!f) {
+      stageEl.innerHTML = `
+        <div ondragover="event.preventDefault()" ondrop="handleWorkspaceDrop(event)"
+             onclick="triggerUniversalFileInput()"
+             class="h-56 rounded-2xl border-2 border-dashed border-teal-200 bg-teal-50/30 hover:border-[#0D9488] cursor-pointer flex flex-col items-center justify-center p-6 text-center transition-all">
+          <div class="w-14 h-14 rounded-full bg-[#F0FDFA] text-[#0D9488] flex items-center justify-center mb-3">
+            <i data-lucide="layers" class="w-6 h-6"></i>
+          </div>
+          <span class="text-sm font-bold text-[#1E293B]">Select PDF File</span>
+        </div>
+      `;
+    } else {
+      stageEl.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
+            <div class="truncate pr-2">
+              <span class="text-xs font-bold text-slate-900">${escapeHtml(f.name)}</span>
+              <span class="text-xs text-slate-500 ml-2">${formatBytes(f.size)}</span>
+            </div>
+            <button onclick="clearCurrentModuleData()" class="text-xs font-bold text-rose-600 shrink-0">Remove</button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            ${(f.pages || []).map(p => `
+              <div class="bg-white rounded-xl border border-slate-200 p-2.5 text-center">
+                <div class="h-36 bg-slate-50 rounded-lg flex items-center justify-center overflow-hidden mb-1.5">
+                  <img src="${p.thumbUrl}" class="max-h-full max-w-full object-contain" />
+                </div>
+                <span class="text-[11px] font-bold text-slate-600">Page ${p.pageNum}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    sideEl.innerHTML = `
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Level</label>
+          <div class="grid grid-cols-3 gap-2">
+            ${[
+              { id: 'extreme', label: 'Extreme' },
+              { id: 'recommended', label: 'Standard' },
+              { id: 'high', label: 'Low' }
+            ].map(opt => `
+              <button onclick="setCompressLevel('${opt.id}')" class="py-2.5 px-2 rounded-xl border text-xs font-bold ${cfg.level === opt.id ? 'border-[#0D9488] bg-[#F0FDFA] text-[#0D9488]' : 'border-slate-200 text-slate-600'}">${opt.label}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+            <span>Quality</span>
+            <span>${cfg.qualityPct}%</span>
+          </div>
+          <input type="range" min="35" max="95" value="${cfg.qualityPct}" oninput="setCompressQualityPct(this.value)" class="w-full accent-[#0D9488]" />
+        </div>
+
+        <button onclick="runCompressPdfEngine()" class="w-full py-3.5 px-5 rounded-full sb-action-gradient text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all">
+          <span>Compress PDF</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    `;
+  }
+
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function presentResultModal({ title, subtitle, filename, bytes, statsHtml }) {
+  window.SupportState.outputBytes = bytes;
+  window.SupportState.outputFilename = filename;
+  window.SupportState.outputBlob = new Blob([bytes], { type: 'application/pdf' });
+
+  document.getElementById('resultModalTitle').textContent = title;
+  document.getElementById('resultModalSubtitle').textContent = subtitle;
+  const statsEl = document.getElementById('resultModalStats');
+  if (statsEl) {
+    statsEl.innerHTML = statsHtml || '';
+    statsEl.classList.toggle('hidden', !statsHtml);
+  }
+  document.getElementById('resultModal').classList.remove('hidden');
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function closeResultModal() {
+  document.getElementById('resultModal').classList.add('hidden');
+}
+
+function downloadOutputPdf() {
+  if (!window.SupportState.outputBlob) return;
+  const url = URL.createObjectURL(window.SupportState.outputBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = window.SupportState.outputFilename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+    a.remove();
+  }, 400);
+  showToast('Downloaded ' + window.SupportState.outputFilename, 'success');
+}
+
+async function sendOutputToCompressor() {
+  if (!window.SupportState.outputBytes) return;
+  closeResultModal();
+  switchModule('compress-pdf');
+  await loadPdfBytesIntoCompressor(window.SupportState.outputBytes, window.SupportState.outputFilename);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  if (window.lucide) window.lucide.createIcons();
+});
+
+  </script>
+</body>
+</html>
