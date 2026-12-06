@@ -8,6 +8,7 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
@@ -87,6 +88,14 @@ body {
 ::-webkit-scrollbar-track { background: #F8FAFC; }
 ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
 
+.sb-accent-indigo {
+  border-left: 4.5px solid #4F46E5;
+}
+
+.sb-accent-amber {
+  border-left: 4.5px solid #F59E0B;
+}
+
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -98,12 +107,11 @@ body {
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
   <!-- =================================================================== -->
-  <!-- VIEW 1: MODULE SELECTOR (Header Removed & Cleanly Aligned)          -->
+  <!-- VIEW 1: 5-MODULE SELECTOR (Sales Buddy Style, Zero Writeups)        -->
   <!-- =================================================================== -->
   <main id="dashboardHomeView" class="flex-1 flex flex-col justify-center max-w-md w-full mx-auto px-4 py-8">
-
-    <div class="space-y-4">
-      <!-- Scan to PDF (Cyan accent like Super Health) -->
+    <div class="space-y-3.5">
+      <!-- Scan to PDF (Cyan accent) -->
       <button onclick="switchModule('scan-to-pdf')" class="w-full sb-option-card sb-accent-cyan px-5 py-4 flex items-center justify-between text-left focus:outline-none">
         <div class="flex items-center gap-4">
           <div class="w-12 h-12 rounded-full bg-[#F0F9FF] text-[#0284C7] flex items-center justify-center shrink-0">
@@ -114,7 +122,7 @@ body {
         <i data-lucide="chevron-right" class="w-5 h-5 text-slate-300"></i>
       </button>
 
-      <!-- Images to PDF (Purple/Magenta accent like Health Alpha - Select) -->
+      <!-- Images to PDF (Purple accent) -->
       <button onclick="switchModule('images-to-pdf')" class="w-full sb-option-card sb-accent-purple px-5 py-4 flex items-center justify-between text-left focus:outline-none">
         <div class="flex items-center gap-4">
           <div class="w-12 h-12 rounded-full bg-[#FAF5FF] text-[#7E22CE] flex items-center justify-center shrink-0">
@@ -125,13 +133,35 @@ body {
         <i data-lucide="chevron-right" class="w-5 h-5 text-slate-300"></i>
       </button>
 
-      <!-- Compress PDF (Teal accent like Super Top-Up) -->
+      <!-- PDF to Image (Amber accent - Position 3) -->
+      <button onclick="switchModule('pdf-to-jpg')" class="w-full sb-option-card sb-accent-amber px-5 py-4 flex items-center justify-between text-left focus:outline-none">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 rounded-full bg-[#FEF3C7] text-[#D97706] flex items-center justify-center shrink-0">
+            <i data-lucide="file-image" class="w-5 h-5"></i>
+          </div>
+          <span class="text-base font-bold text-[#1E293B]">PDF to Image</span>
+        </div>
+        <i data-lucide="chevron-right" class="w-5 h-5 text-slate-300"></i>
+      </button>
+
+      <!-- Compress PDF (Teal accent) -->
       <button onclick="switchModule('compress-pdf')" class="w-full sb-option-card sb-accent-teal px-5 py-4 flex items-center justify-between text-left focus:outline-none">
         <div class="flex items-center gap-4">
           <div class="w-12 h-12 rounded-full bg-[#F0FDFA] text-[#0D9488] flex items-center justify-center shrink-0">
             <i data-lucide="layers" class="w-5 h-5"></i>
           </div>
           <span class="text-base font-bold text-[#1E293B]">Compress PDF</span>
+        </div>
+        <i data-lucide="chevron-right" class="w-5 h-5 text-slate-300"></i>
+      </button>
+
+      <!-- Merge PDF (Indigo accent) -->
+      <button onclick="switchModule('merge-pdf')" class="w-full sb-option-card sb-accent-indigo px-5 py-4 flex items-center justify-between text-left focus:outline-none">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 rounded-full bg-[#EEF2FF] text-[#4F46E5] flex items-center justify-center shrink-0">
+            <i data-lucide="combine" class="w-5 h-5"></i>
+          </div>
+          <span class="text-base font-bold text-[#1E293B]">Merge PDF</span>
         </div>
         <i data-lucide="chevron-right" class="w-5 h-5 text-slate-300"></i>
       </button>
@@ -161,7 +191,7 @@ body {
   </section>
 
   <!-- =================================================================== -->
-  <!-- RESULT MODAL                                                        -->
+  <!-- RESULT MODAL (With Pre-Download Clean File Name Editor)             -->
   <!-- =================================================================== -->
   <div id="resultModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center space-y-4">
@@ -173,12 +203,20 @@ body {
         <p id="resultModalSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
       </div>
       <div id="resultModalStats" class="hidden text-left"></div>
+      <div id="resultModalJpgList" class="hidden"></div>
+      <div class="text-left">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">File Name</label>
+        <div class="flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 focus-within:border-[#0284C7] focus-within:bg-white">
+          <input id="modalFileNameInput" type="text" value="Document" oninput="handleFileNameTyping(this)" placeholder="Enter file name" class="w-full bg-transparent text-xs font-bold text-slate-800 focus:outline-none" />
+          <span id="modalFileExtBadge" class="text-xs font-bold text-slate-400 ml-1">.pdf</span>
+        </div>
+      </div>
       <div class="pt-1 flex flex-col gap-2.5">
         <button onclick="downloadOutputPdf()" class="w-full py-3 px-5 rounded-full sb-action-gradient text-white font-bold text-sm shadow-md inline-flex items-center justify-center gap-2">
           <i data-lucide="download" class="w-4 h-4"></i>
-          <span>Download PDF</span>
+          <span id="modalDownloadBtnLabel">Download PDF</span>
         </button>
-        <button onclick="sendOutputToCompressor()" class="w-full py-2.5 px-4 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs inline-flex items-center justify-center gap-1.5">
+        <button id="modalCompressChainBtn" onclick="sendOutputToCompressor()" class="w-full py-2.5 px-4 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs inline-flex items-center justify-center gap-1.5">
           <i data-lucide="layers" class="w-3.5 h-3.5 text-[#0D9488]"></i>
           <span>Compress PDF</span>
         </button>
@@ -187,7 +225,7 @@ body {
     </div>
   </div>
 
-  <script>
+    <script>
 // ============================================================================
 // MODULE: js/state.js — Shared State & Core Utilities (Support Tools)
 // ============================================================================
@@ -196,29 +234,40 @@ if (window.pdfjsLib) {
 }
 
 window.SupportState = {
-  activeModule: 'home', // 'home' | 'scan-to-pdf' | 'images-to-pdf' | 'compress-pdf'
-  // Scan to PDF state
+  activeModule: 'home', // 'home' | 'scan-to-pdf' | 'images-to-pdf' | 'compress-pdf' | 'merge-pdf' | 'pdf-to-jpg'
+  // 1. Scan to PDF state
   scanItems: [], // [{ id, name, rawDataUrl, filteredDataUrl, filter, rotation }]
   scanConfig: {
     filter: 'bw' // 'bw' | 'grayscale' | 'color'
   },
-  // Images to PDF state
+  // 2. Images to PDF state
   imageItems: [], // [{ id, name, size, dataUrl, rotation }]
   imgConfig: {
     orientation: 'portrait', // 'portrait' | 'landscape'
     pageSize: 'a4',          // 'a4' | 'letter' | 'fit'
     margin: 'small'          // 'none' | 'small' | 'large'
   },
-  // Compress PDF state
+  // 3. Compress PDF state
   compressFile: null, // { name, size, bytes, pageCount, pages: [{ pageNum, thumbUrl, width, height }] }
   compressConfig: {
     level: 'recommended', // 'extreme' | 'recommended' | 'high'
     qualityPct: 72
   },
+  // 4. Merge PDF state
+  mergeItems: [], // [{ id, name, size, bytes, pageCount, thumbUrl }]
+  // 5. PDF to JPG state
+  pdfToJpgFile: null, // { name, size, bytes, pageCount, pages: [{ pageNum, jpgDataUrl, width, height }] }
+  pdfToJpgConfig: {
+    dpiMode: 'high', // 'standard' | 'high'
+    extFormat: 'jpg' // 'jpg' | 'png'
+  },
   // Output state
+  customFileName: '',
   outputBlob: null,
-  outputFilename: 'document.pdf',
-  outputBytes: null
+  outputFilename: 'Document.pdf',
+  outputExt: '.pdf',
+  outputBytes: null,
+  outputJpgPages: [] // [{ pageNum, dataUrl }]
 };
 
 function escapeHtml(str) {
@@ -275,6 +324,18 @@ async function rotateImageDataUrl(dataUrl, degrees) {
   ctx.rotate((norm * Math.PI) / 180);
   ctx.drawImage(img, -img.width / 2, -img.height / 2);
   return c.toDataURL('image/jpeg', 0.92);
+}
+
+function getCleanBaseName(rawName, fallbackBase = 'Document') {
+  let base = String(rawName || '').replace(/\.(pdf|jpe?g|png|webp|zip)$/i, '');
+  base = base.replace(/[^a-zA-Z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return base || fallbackBase;
+}
+
+function sanitizeCleanFileName(rawName, fallbackBase = 'Document', ext = '.pdf') {
+  const cleanBase = getCleanBaseName(rawName, fallbackBase);
+  const cleanExt = ext.startsWith('.') ? ext : '.' + ext;
+  return cleanBase + cleanExt;
 }
 
 // ============================================================================
@@ -433,10 +494,12 @@ async function runScanToPdfEngine() {
   }
 
   const outBytes = await pdfDoc.save();
+  const userEntered = (document.getElementById('workspaceFileNameInput') || {}).value || window.SupportState.customFileName || 'Scanned Document';
+  const cleanName = sanitizeCleanFileName(userEntered, 'Scanned Document');
   presentResultModal({
     title: 'Scan to PDF Ready',
     subtitle: `${window.SupportState.scanItems.length} page(s) • ${formatBytes(outBytes.byteLength)}`,
-    filename: 'scanned_document.pdf',
+    filename: cleanName,
     bytes: outBytes,
     statsHtml: ''
   });
@@ -536,10 +599,13 @@ async function runImagesToPdfEngine() {
   }
 
   const outBytes = await pdfDoc.save();
+  const firstImgName = window.SupportState.imageItems[0] ? getCleanBaseName(window.SupportState.imageItems[0].name.replace(/\.(jpe?g|png|webp)$/i, ''), 'Images Document') : 'Images Document';
+  const userEntered = (document.getElementById('workspaceFileNameInput') || {}).value || window.SupportState.customFileName || firstImgName;
+  const cleanName = sanitizeCleanFileName(userEntered, 'Images Document');
   presentResultModal({
     title: 'Images to PDF Ready',
     subtitle: `${window.SupportState.imageItems.length} image(s) • ${formatBytes(outBytes.byteLength)}`,
-    filename: 'images_converted.pdf',
+    filename: cleanName,
     bytes: outBytes,
     statsHtml: ''
   });
@@ -590,6 +656,7 @@ async function loadPdfBytesIntoCompressor(uint8Bytes, filename) {
     pageCount,
     pages
   };
+  window.SupportState.customFileName = getCleanBaseName(filename, 'Compressed Document') + ' Compressed';
   renderActiveWorkspace();
 }
 
@@ -642,10 +709,13 @@ async function runCompressPdfEngine() {
   const finalSize = outBytes.byteLength;
   const savedPct = origSize > finalSize ? Math.max(1, Math.round((1 - finalSize / origSize) * 100)) : 0;
 
+  const defaultBase = getCleanBaseName(f.name, 'Compressed Document') + ' Compressed';
+  const userEntered = (document.getElementById('workspaceFileNameInput') || {}).value || window.SupportState.customFileName || defaultBase;
+  const cleanName = sanitizeCleanFileName(userEntered, 'Compressed Document');
   presentResultModal({
     title: 'Compressed PDF Ready',
     subtitle: `${formatBytes(origSize)} → ${formatBytes(finalSize)}`,
-    filename: f.name.replace(/\.pdf$/i, '') + '_compressed.pdf',
+    filename: cleanName,
     bytes: outBytes,
     statsHtml: `
       <div class="flex items-center justify-between p-3.5 rounded-xl bg-teal-50 border border-teal-200">
@@ -657,11 +727,258 @@ async function runCompressPdfEngine() {
 }
 
 // ============================================================================
-// MODULE: js/app.js — Router & Sales Buddy Styled Module Controller
+// MODULE: js/modules/mergePdf.js — Merge PDF
+// ============================================================================
+async function handleMergePdfUpload(fileList) {
+  for (const file of Array.from(fileList)) {
+    if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') continue;
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    let pageCount = 1;
+    let thumbUrl = '';
+
+    if (window.pdfjsLib) {
+      try {
+        const pdf = await window.pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+        pageCount = pdf.numPages;
+        const page = await pdf.getPage(1);
+        const vp = page.getViewport({ scale: 0.75 });
+        const c = document.createElement('canvas');
+        c.width = vp.width;
+        c.height = vp.height;
+        await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+        thumbUrl = c.toDataURL('image/jpeg', 0.85);
+      } catch (e) {
+        console.warn('Merge PDF thumbnail render warning:', e);
+      }
+    }
+
+    window.SupportState.mergeItems.push({
+      id: 'mrg_' + Math.random().toString(36).slice(2),
+      name: file.name,
+      size: bytes.byteLength,
+      bytes,
+      pageCount,
+      thumbUrl
+    });
+  }
+
+  if (window.SupportState.mergeItems.length > 0 && (!window.SupportState.customFileName || window.SupportState.customFileName === 'Merged Document')) {
+    const firstBase = getCleanBaseName(window.SupportState.mergeItems[0].name, 'Merged Document');
+    window.SupportState.customFileName = firstBase + ' Merged';
+  }
+  renderActiveWorkspace();
+}
+
+function moveMergeItem(idx, delta) {
+  const arr = window.SupportState.mergeItems;
+  const target = idx + delta;
+  if (target < 0 || target >= arr.length) return;
+  const tmp = arr[idx];
+  arr[idx] = arr[target];
+  arr[target] = tmp;
+  renderActiveWorkspace();
+}
+
+function removeMergeItem(idx) {
+  window.SupportState.mergeItems.splice(idx, 1);
+  renderActiveWorkspace();
+}
+
+async function runMergePdfEngine() {
+  const items = window.SupportState.mergeItems;
+  if (items.length < 2) {
+    showToast('Select at least 2 PDF files to merge', 'error');
+    return;
+  }
+  const { PDFDocument } = window.PDFLib;
+  const mergedPdf = await PDFDocument.create();
+
+  for (const item of items) {
+    const srcDoc = await PDFDocument.load(item.bytes, { ignoreEncryption: true });
+    const copiedPages = await mergedPdf.copyPages(srcDoc, srcDoc.getPageIndices());
+    copiedPages.forEach(p => mergedPdf.addPage(p));
+  }
+
+  const outBytes = await mergedPdf.save();
+  const userEntered = (document.getElementById('workspaceFileNameInput') || {}).value || window.SupportState.customFileName || 'Merged Document';
+  const cleanName = sanitizeCleanFileName(userEntered, 'Merged Document', '.pdf');
+
+  presentResultModal({
+    title: 'Merged PDF Ready',
+    subtitle: `${items.length} files merged • ${mergedPdf.getPageCount()} pages • ${formatBytes(outBytes.byteLength)}`,
+    filename: cleanName,
+    ext: '.pdf',
+    bytes: outBytes,
+    statsHtml: ''
+  });
+}
+
+// ============================================================================
+// MODULE: js/modules/pdfToJpg.js — PDF to Image (.jpg & .png)
+// ============================================================================
+async function handlePdfToJpgUpload(file) {
+  if (!file) return;
+  const buf = await file.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  await renderPdfPagesForJpg(bytes, file.name);
+}
+
+async function renderPdfPagesForJpg(uint8Bytes, filename) {
+  const copy = uint8Bytes.slice(0);
+  const pages = [];
+  let pageCount = 1;
+  const cfg = window.SupportState.pdfToJpgConfig;
+  const scale = cfg.dpiMode === 'high' ? 2.0 : 1.35;
+  const isPng = cfg.extFormat === 'png';
+  const mimeType = isPng ? 'image/png' : 'image/jpeg';
+
+  if (window.pdfjsLib) {
+    try {
+      const pdf = await window.pdfjsLib.getDocument({ data: copy }).promise;
+      pageCount = pdf.numPages;
+      for (let i = 1; i <= pageCount; i++) {
+        const page = await pdf.getPage(i);
+        const vp = page.getViewport({ scale });
+        const c = document.createElement('canvas');
+        c.width = vp.width;
+        c.height = vp.height;
+        await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+        pages.push({
+          pageNum: i,
+          jpgDataUrl: isPng ? c.toDataURL(mimeType) : c.toDataURL(mimeType, 0.94),
+          width: Math.round(vp.width),
+          height: Math.round(vp.height)
+        });
+      }
+    } catch (e) {
+      console.warn('PDF to Image render error:', e);
+    }
+  }
+
+  window.SupportState.pdfToJpgFile = {
+    name: filename,
+    size: uint8Bytes.byteLength,
+    bytes: uint8Bytes,
+    pageCount,
+    pages
+  };
+  if (!window.SupportState.customFileName || window.SupportState.customFileName === 'Converted Image') {
+    window.SupportState.customFileName = getCleanBaseName(filename, 'Converted Image');
+  }
+  renderActiveWorkspace();
+}
+
+async function setPdfToJpgDpiMode(mode) {
+  window.SupportState.pdfToJpgConfig.dpiMode = mode;
+  if (window.SupportState.pdfToJpgFile) {
+    await renderPdfPagesForJpg(window.SupportState.pdfToJpgFile.bytes, window.SupportState.pdfToJpgFile.name);
+  } else {
+    renderActiveWorkspace();
+  }
+}
+
+async function setPdfToImageExtension(extVal) {
+  window.SupportState.pdfToJpgConfig.extFormat = extVal === 'png' ? 'png' : 'jpg';
+  if (window.SupportState.pdfToJpgFile) {
+    await renderPdfPagesForJpg(window.SupportState.pdfToJpgFile.bytes, window.SupportState.pdfToJpgFile.name);
+  } else {
+    renderActiveWorkspace();
+  }
+}
+
+function downloadSinglePageJpg(pageIdx) {
+  const f = window.SupportState.pdfToJpgFile;
+  if (!f || !f.pages[pageIdx]) return;
+  const pageObj = f.pages[pageIdx];
+  const ext = '.' + (window.SupportState.pdfToJpgConfig.extFormat || 'jpg');
+  const userEntered = (document.getElementById('workspaceFileNameInput') || {}).value || window.SupportState.customFileName || getCleanBaseName(f.name, 'Page');
+  const baseName = getCleanBaseName(userEntered, 'Page');
+  const finalName = f.pages.length === 1
+    ? sanitizeCleanFileName(baseName, 'Page', ext)
+    : sanitizeCleanFileName(`${baseName} Page ${pageObj.pageNum}`, 'Page', ext);
+
+  const a = document.createElement('a');
+  a.href = pageObj.jpgDataUrl;
+  a.download = finalName;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => a.remove(), 300);
+  showToast('Downloaded ' + finalName, 'success');
+}
+
+async function runPdfToJpgEngine() {
+  const f = window.SupportState.pdfToJpgFile;
+  if (!f || !f.pages || f.pages.length === 0) {
+    showToast('Select a PDF file first', 'error');
+    return;
+  }
+
+  const ext = '.' + (window.SupportState.pdfToJpgConfig.extFormat || 'jpg');
+  const upperExt = ext.replace('.', '').toUpperCase();
+  const userEntered = (document.getElementById('workspaceFileNameInput') || {}).value || window.SupportState.customFileName || getCleanBaseName(f.name, 'Converted Image');
+  const cleanBase = getCleanBaseName(userEntered, 'Converted Image');
+
+  if (f.pages.length === 1) {
+    const res = await fetch(f.pages[0].jpgDataUrl);
+    const blob = await res.blob();
+    const cleanName = sanitizeCleanFileName(cleanBase, 'Converted Image', ext);
+    presentResultModal({
+      title: `${upperExt} Image Ready`,
+      subtitle: `1 page converted (${f.pages[0].width} × ${f.pages[0].height} px)`,
+      filename: cleanName,
+      ext,
+      blob,
+      bytes: null,
+      jpgPages: f.pages,
+      statsHtml: ''
+    });
+  } else if (window.JSZip) {
+    const zip = new window.JSZip();
+    for (const p of f.pages) {
+      const pageFileName = sanitizeCleanFileName(`${cleanBase} Page ${p.pageNum}`, 'Page', ext);
+      const arrBuf = await fetch(p.jpgDataUrl).then(r => r.arrayBuffer());
+      zip.file(pageFileName, arrBuf);
+    }
+    const zipBlob = await zip.generateAsync({ type: 'blob' });
+    const cleanZipName = sanitizeCleanFileName(`${cleanBase} Images`, 'Converted Images', '.zip');
+    presentResultModal({
+      title: `${upperExt} Images Ready`,
+      subtitle: `${f.pages.length} pages converted to ${upperExt}`,
+      filename: cleanZipName,
+      ext: '.zip',
+      blob: zipBlob,
+      bytes: null,
+      jpgPages: f.pages,
+      statsHtml: ''
+    });
+  }
+}
+
+// ============================================================================
+// MODULE: js/app.js — Router & Sales Buddy Styled 5-Module Controller
 // ============================================================================
 function switchModule(moduleId) {
   stopCameraScanner();
   window.SupportState.activeModule = moduleId;
+
+  if (moduleId === 'scan-to-pdf') {
+    window.SupportState.customFileName = 'Scanned Document';
+  } else if (moduleId === 'images-to-pdf') {
+    window.SupportState.customFileName = 'Images Document';
+  } else if (moduleId === 'compress-pdf') {
+    window.SupportState.customFileName = window.SupportState.compressFile
+      ? getCleanBaseName(window.SupportState.compressFile.name, 'Compressed Document') + ' Compressed'
+      : 'Compressed Document';
+  } else if (moduleId === 'merge-pdf') {
+    window.SupportState.customFileName = 'Merged Document';
+  } else if (moduleId === 'pdf-to-jpg') {
+    window.SupportState.customFileName = window.SupportState.pdfToJpgFile
+      ? getCleanBaseName(window.SupportState.pdfToJpgFile.name, 'Converted Image')
+      : 'Converted Image';
+  } else {
+    window.SupportState.customFileName = '';
+  }
 
   const homeEl = document.getElementById('dashboardHomeView');
   const workEl = document.getElementById('moduleWorkspaceView');
@@ -681,9 +998,12 @@ function triggerUniversalFileInput() {
   const inp = document.getElementById('universalFileInput');
   if (!inp) return;
   const mod = window.SupportState.activeModule;
-  if (mod === 'compress-pdf') {
+  if (mod === 'compress-pdf' || mod === 'pdf-to-jpg') {
     inp.accept = '.pdf';
     inp.multiple = false;
+  } else if (mod === 'merge-pdf') {
+    inp.accept = '.pdf';
+    inp.multiple = true;
   } else {
     inp.accept = '.jpg,.jpeg,.png,.webp';
     inp.multiple = true;
@@ -702,6 +1022,10 @@ async function onUniversalFileSelected(e) {
     await handleImagesUpload(files);
   } else if (mod === 'compress-pdf') {
     await handleCompressPdfUpload(files[0]);
+  } else if (mod === 'merge-pdf') {
+    await handleMergePdfUpload(files);
+  } else if (mod === 'pdf-to-jpg') {
+    await handlePdfToJpgUpload(files[0]);
   }
 }
 
@@ -722,6 +1046,10 @@ async function handleWorkspaceDrop(e) {
     await handleImagesUpload(files);
   } else if (mod === 'compress-pdf') {
     await handleCompressPdfUpload(files[0]);
+  } else if (mod === 'merge-pdf') {
+    await handleMergePdfUpload(files);
+  } else if (mod === 'pdf-to-jpg') {
+    await handlePdfToJpgUpload(files[0]);
   }
 }
 
@@ -730,6 +1058,8 @@ function clearCurrentModuleData() {
   if (mod === 'scan-to-pdf') window.SupportState.scanItems = [];
   if (mod === 'images-to-pdf') window.SupportState.imageItems = [];
   if (mod === 'compress-pdf') window.SupportState.compressFile = null;
+  if (mod === 'merge-pdf') window.SupportState.mergeItems = [];
+  if (mod === 'pdf-to-jpg') window.SupportState.pdfToJpgFile = null;
   renderActiveWorkspace();
 }
 
@@ -738,15 +1068,14 @@ function renderActiveWorkspace() {
   const stageEl = document.getElementById('workspaceMainStage');
   const sideEl = document.getElementById('workspaceRightPanel');
   const titleEl = document.getElementById('workspaceHeaderTitle');
-  const cardWrapper = document.getElementById('workspaceMainStage');
   if (!stageEl || !sideEl) return;
 
   // ------------------------------------------------------------------------
-  // MODULE: SCAN TO PDF (Sales Buddy Cyan Accent #0EA5E9)
+  // 1. SCAN TO PDF (Cyan Accent #0EA5E9)
   // ------------------------------------------------------------------------
   if (mod === 'scan-to-pdf') {
     if (titleEl) titleEl.textContent = 'Scan to PDF';
-    if (cardWrapper) cardWrapper.className = 'md:col-span-8 sb-option-card sb-accent-cyan p-5';
+    stageEl.className = 'md:col-span-8 sb-option-card sb-accent-cyan p-5';
     const items = window.SupportState.scanItems;
     const cfg = window.SupportState.scanConfig;
 
@@ -826,6 +1155,14 @@ function renderActiveWorkspace() {
           </div>
         </div>
 
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">File Name</label>
+          <div class="flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus-within:border-[#0284C7] focus-within:bg-white">
+            <input id="workspaceFileNameInput" type="text" value="${escapeHtml(getCleanBaseName(window.SupportState.customFileName || 'Scanned Document', 'Scanned Document'))}" oninput="handleFileNameTyping(this)" placeholder="Scanned Document" class="w-full bg-transparent text-xs font-bold text-slate-800 focus:outline-none" />
+            <span class="text-xs font-bold text-slate-400 ml-1">.pdf</span>
+          </div>
+        </div>
+
         <button onclick="runScanToPdfEngine()" class="w-full py-3.5 px-5 rounded-full sb-action-gradient text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all">
           <span>Generate PDF</span>
           <i data-lucide="chevron-right" class="w-4 h-4"></i>
@@ -835,11 +1172,11 @@ function renderActiveWorkspace() {
   }
 
   // ------------------------------------------------------------------------
-  // MODULE: IMAGES TO PDF (Sales Buddy Purple Accent #7E22CE)
+  // 2. IMAGES TO PDF (Purple Accent #7E22CE)
   // ------------------------------------------------------------------------
   else if (mod === 'images-to-pdf') {
     if (titleEl) titleEl.textContent = 'Images to PDF';
-    if (cardWrapper) cardWrapper.className = 'md:col-span-8 sb-option-card sb-accent-purple p-5';
+    stageEl.className = 'md:col-span-8 sb-option-card sb-accent-purple p-5';
     const items = window.SupportState.imageItems;
     const cfg = window.SupportState.imgConfig;
 
@@ -925,6 +1262,14 @@ function renderActiveWorkspace() {
           </div>
         </div>
 
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">File Name</label>
+          <div class="flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus-within:border-[#7E22CE] focus-within:bg-white">
+            <input id="workspaceFileNameInput" type="text" value="${escapeHtml(getCleanBaseName(window.SupportState.customFileName || 'Images Document', 'Images Document'))}" oninput="handleFileNameTyping(this)" placeholder="Images Document" class="w-full bg-transparent text-xs font-bold text-slate-800 focus:outline-none" />
+            <span class="text-xs font-bold text-slate-400 ml-1">.pdf</span>
+          </div>
+        </div>
+
         <button onclick="runImagesToPdfEngine()" class="w-full py-3.5 px-5 rounded-full sb-action-gradient text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all">
           <span>Convert to PDF</span>
           <i data-lucide="chevron-right" class="w-4 h-4"></i>
@@ -934,11 +1279,11 @@ function renderActiveWorkspace() {
   }
 
   // ------------------------------------------------------------------------
-  // MODULE: COMPRESS PDF (Sales Buddy Teal Accent #14B8A6)
+  // 3. COMPRESS PDF (Teal Accent #14B8A6)
   // ------------------------------------------------------------------------
   else if (mod === 'compress-pdf') {
     if (titleEl) titleEl.textContent = 'Compress PDF';
-    if (cardWrapper) cardWrapper.className = 'md:col-span-8 sb-option-card sb-accent-teal p-5';
+    stageEl.className = 'md:col-span-8 sb-option-card sb-accent-teal p-5';
     const f = window.SupportState.compressFile;
     const cfg = window.SupportState.compressConfig;
 
@@ -1001,8 +1346,177 @@ function renderActiveWorkspace() {
           <input type="range" min="35" max="95" value="${cfg.qualityPct}" oninput="setCompressQualityPct(this.value)" class="w-full accent-[#0D9488]" />
         </div>
 
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">File Name</label>
+          <div class="flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus-within:border-[#0D9488] focus-within:bg-white">
+            <input id="workspaceFileNameInput" type="text" value="${escapeHtml(getCleanBaseName(window.SupportState.customFileName || 'Compressed Document', 'Compressed Document'))}" oninput="handleFileNameTyping(this)" placeholder="Compressed Document" class="w-full bg-transparent text-xs font-bold text-slate-800 focus:outline-none" />
+            <span class="text-xs font-bold text-slate-400 ml-1">.pdf</span>
+          </div>
+        </div>
+
         <button onclick="runCompressPdfEngine()" class="w-full py-3.5 px-5 rounded-full sb-action-gradient text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all">
           <span>Compress PDF</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    `;
+  }
+
+  // ------------------------------------------------------------------------
+  // 4. MERGE PDF (Indigo Accent #4F46E5)
+  // ------------------------------------------------------------------------
+  else if (mod === 'merge-pdf') {
+    if (titleEl) titleEl.textContent = 'Merge PDF';
+    stageEl.className = 'md:col-span-8 sb-option-card sb-accent-indigo p-5';
+    const items = window.SupportState.mergeItems;
+
+    if (items.length === 0) {
+      stageEl.innerHTML = `
+        <div ondragover="event.preventDefault()" ondrop="handleWorkspaceDrop(event)"
+             onclick="triggerUniversalFileInput()"
+             class="h-56 rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50/30 hover:border-[#4F46E5] cursor-pointer flex flex-col items-center justify-center p-6 text-center transition-all">
+          <div class="w-14 h-14 rounded-full bg-[#EEF2FF] text-[#4F46E5] flex items-center justify-center mb-3">
+            <i data-lucide="combine" class="w-6 h-6"></i>
+          </div>
+          <span class="text-sm font-bold text-[#1E293B]">Select PDF Files</span>
+        </div>
+      `;
+    } else {
+      stageEl.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <button onclick="triggerUniversalFileInput()" class="px-4 py-2 rounded-full sb-action-gradient text-white text-xs font-bold inline-flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Add PDFs</span>
+            </button>
+            <button onclick="clearCurrentModuleData()" class="px-3 py-1.5 rounded-full text-xs font-bold text-rose-600 hover:bg-rose-50">Clear</button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            ${items.map((it, idx) => `
+              <div class="bg-white rounded-xl border border-slate-200 p-2.5 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1.5">
+                  <span class="truncate pr-1">${escapeHtml(it.name)}</span>
+                  <button onclick="removeMergeItem(${idx})" class="text-rose-500 hover:text-rose-700 shrink-0"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                </div>
+                <div class="h-36 bg-slate-50 rounded-lg flex items-center justify-center overflow-hidden mb-2">
+                  ${it.thumbUrl
+                    ? `<img src="${it.thumbUrl}" class="max-h-full max-w-full object-contain" />`
+                    : `<i data-lucide="file-text" class="w-8 h-8 text-indigo-400"></i>`}
+                </div>
+                <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between">
+                  <div class="flex items-center gap-1">
+                    <button onclick="moveMergeItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded hover:bg-slate-100 text-slate-600 disabled:opacity-30"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></button>
+                    <button onclick="moveMergeItem(${idx}, 1)" ${idx === items.length - 1 ? 'disabled' : ''} class="p-1 rounded hover:bg-slate-100 text-slate-600 disabled:opacity-30"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                  <span class="text-[10px] font-bold text-slate-400">${it.pageCount}p</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    sideEl.innerHTML = `
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">File Name</label>
+          <div class="flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus-within:border-[#4F46E5] focus-within:bg-white">
+            <input id="workspaceFileNameInput" type="text" value="${escapeHtml(getCleanBaseName(window.SupportState.customFileName || 'Merged Document', 'Merged Document'))}" oninput="handleFileNameTyping(this)" placeholder="Merged Document" class="w-full bg-transparent text-xs font-bold text-slate-800 focus:outline-none" />
+            <span class="text-xs font-bold text-slate-400 ml-1">.pdf</span>
+          </div>
+        </div>
+
+        <button onclick="runMergePdfEngine()" class="w-full py-3.5 px-5 rounded-full sb-action-gradient text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all">
+          <span>Merge PDF</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    `;
+  }
+
+  // ------------------------------------------------------------------------
+  // 5. PDF TO IMAGE (Amber Accent #F59E0B — Supports .png and .jpg)
+  // ------------------------------------------------------------------------
+  else if (mod === 'pdf-to-jpg') {
+    if (titleEl) titleEl.textContent = 'PDF to Image';
+    stageEl.className = 'md:col-span-8 sb-option-card sb-accent-amber p-5';
+    const f = window.SupportState.pdfToJpgFile;
+    const cfg = window.SupportState.pdfToJpgConfig;
+    const activeExt = cfg.extFormat === 'png' ? '.png' : '.jpg';
+    const activeUpper = cfg.extFormat === 'png' ? 'PNG' : 'JPG';
+
+    if (!f) {
+      stageEl.innerHTML = `
+        <div ondragover="event.preventDefault()" ondrop="handleWorkspaceDrop(event)"
+             onclick="triggerUniversalFileInput()"
+             class="h-56 rounded-2xl border-2 border-dashed border-amber-200 bg-amber-50/30 hover:border-[#F59E0B] cursor-pointer flex flex-col items-center justify-center p-6 text-center transition-all">
+          <div class="w-14 h-14 rounded-full bg-[#FEF3C7] text-[#D97706] flex items-center justify-center mb-3">
+            <i data-lucide="file-image" class="w-6 h-6"></i>
+          </div>
+          <span class="text-sm font-bold text-[#1E293B]">Select PDF File</span>
+        </div>
+      `;
+    } else {
+      stageEl.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
+            <div class="truncate pr-2">
+              <span class="text-xs font-bold text-slate-900">${escapeHtml(f.name)}</span>
+              <span class="text-xs text-slate-500 ml-2">${f.pageCount} page(s)</span>
+            </div>
+            <button onclick="clearCurrentModuleData()" class="text-xs font-bold text-rose-600 shrink-0">Remove</button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            ${(f.pages || []).map((p, idx) => `
+              <div class="bg-white rounded-xl border border-slate-200 p-2.5 flex flex-col justify-between">
+                <div class="h-36 bg-slate-50 rounded-lg flex items-center justify-center overflow-hidden mb-2">
+                  <img src="${p.jpgDataUrl}" class="max-h-full max-w-full object-contain" />
+                </div>
+                <div class="flex items-center justify-between pt-1.5 border-t border-slate-100">
+                  <span class="text-[11px] font-bold text-slate-600">Page ${p.pageNum}</span>
+                  <button onclick="downloadSinglePageJpg(${idx})" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-[10px] font-bold inline-flex items-center gap-1">
+                    <i data-lucide="download" class="w-3 h-3"></i>
+                    <span>${activeExt}</span>
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    sideEl.innerHTML = `
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Extension</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="setPdfToImageExtension('png')" class="py-2.5 px-3 rounded-xl border text-xs font-bold ${cfg.extFormat === 'png' ? 'border-[#D97706] bg-[#FEF3C7] text-[#B45309]' : 'border-slate-200 text-slate-600'}">.png</button>
+            <button onclick="setPdfToImageExtension('jpg')" class="py-2.5 px-3 rounded-xl border text-xs font-bold ${cfg.extFormat === 'jpg' ? 'border-[#D97706] bg-[#FEF3C7] text-[#B45309]' : 'border-slate-200 text-slate-600'}">.jpg</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Quality</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="setPdfToJpgDpiMode('standard')" class="py-2.5 px-3 rounded-xl border text-xs font-bold ${cfg.dpiMode === 'standard' ? 'border-[#D97706] bg-[#FEF3C7] text-[#B45309]' : 'border-slate-200 text-slate-600'}">Standard</button>
+            <button onclick="setPdfToJpgDpiMode('high')" class="py-2.5 px-3 rounded-xl border text-xs font-bold ${cfg.dpiMode === 'high' ? 'border-[#D97706] bg-[#FEF3C7] text-[#B45309]' : 'border-slate-200 text-slate-600'}">High HD</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">File Name</label>
+          <div class="flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus-within:border-[#D97706] focus-within:bg-white">
+            <input id="workspaceFileNameInput" type="text" value="${escapeHtml(getCleanBaseName(window.SupportState.customFileName || 'Converted Image', 'Converted Image'))}" oninput="handleFileNameTyping(this)" placeholder="Converted Image" class="w-full bg-transparent text-xs font-bold text-slate-800 focus:outline-none" />
+            <span class="text-xs font-bold text-slate-400 ml-1">${f && f.pageCount > 1 ? '.zip' : activeExt}</span>
+          </div>
+        </div>
+
+        <button onclick="runPdfToJpgEngine()" class="w-full py-3.5 px-5 rounded-full sb-action-gradient text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all">
+          <span>Convert to ${activeUpper}</span>
           <i data-lucide="chevron-right" class="w-4 h-4"></i>
         </button>
       </div>
@@ -1012,13 +1526,65 @@ function renderActiveWorkspace() {
   if (window.lucide) window.lucide.createIcons();
 }
 
-function presentResultModal({ title, subtitle, filename, bytes, statsHtml }) {
+function handleFileNameTyping(inputEl) {
+  if (!inputEl) return;
+  const cleaned = inputEl.value.replace(/[^a-zA-Z0-9 ]+/g, '');
+  if (inputEl.value !== cleaned) {
+    inputEl.value = cleaned;
+  }
+  window.SupportState.customFileName = cleaned;
+}
+
+function presentResultModal({ title, subtitle, filename, ext = '.pdf', blob = null, bytes = null, jpgPages = null, statsHtml = '' }) {
+  const cleanFile = sanitizeCleanFileName(filename, 'Document', ext);
+  window.SupportState.outputExt = ext;
   window.SupportState.outputBytes = bytes;
-  window.SupportState.outputFilename = filename;
-  window.SupportState.outputBlob = new Blob([bytes], { type: 'application/pdf' });
+  window.SupportState.outputFilename = cleanFile;
+  window.SupportState.outputBlob = blob || new Blob([bytes], { type: 'application/pdf' });
+  window.SupportState.outputJpgPages = jpgPages || [];
 
   document.getElementById('resultModalTitle').textContent = title;
   document.getElementById('resultModalSubtitle').textContent = subtitle;
+
+  const modalNameInp = document.getElementById('modalFileNameInput');
+  if (modalNameInp) {
+    modalNameInp.value = getCleanBaseName(cleanFile, 'Document');
+  }
+  const extBadge = document.getElementById('modalFileExtBadge');
+  if (extBadge) {
+    extBadge.textContent = ext;
+  }
+  const dlLabel = document.getElementById('modalDownloadBtnLabel');
+  const chosenImgExt = (window.SupportState.pdfToJpgConfig && window.SupportState.pdfToJpgConfig.extFormat === 'png') ? 'PNG' : 'JPG';
+  if (dlLabel) {
+    dlLabel.textContent = ext === '.png' ? 'Download PNG' : ext === '.jpg' ? 'Download JPG' : ext === '.zip' ? `Download All ${chosenImgExt}s` : 'Download PDF';
+  }
+  const chainCompressBtn = document.getElementById('modalCompressChainBtn');
+  if (chainCompressBtn) {
+    chainCompressBtn.classList.toggle('hidden', !bytes);
+  }
+
+  // Individual JPG page download chips when converting multi-page PDF to JPG
+  const jpgListEl = document.getElementById('resultModalJpgList');
+  if (jpgListEl) {
+    if (jpgPages && jpgPages.length > 1) {
+      jpgListEl.innerHTML = `
+        <div class="pt-1 flex flex-wrap items-center justify-center gap-1.5">
+          ${jpgPages.map((p, idx) => `
+            <button onclick="downloadSinglePageJpg(${idx})" class="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold inline-flex items-center gap-1">
+              <i data-lucide="download" class="w-3 h-3"></i>
+              <span>Page ${p.pageNum} .${window.SupportState.pdfToJpgConfig.extFormat || 'jpg'}</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+      jpgListEl.classList.remove('hidden');
+    } else {
+      jpgListEl.innerHTML = '';
+      jpgListEl.classList.add('hidden');
+    }
+  }
+
   const statsEl = document.getElementById('resultModalStats');
   if (statsEl) {
     statsEl.innerHTML = statsHtml || '';
@@ -1034,17 +1600,23 @@ function closeResultModal() {
 
 function downloadOutputPdf() {
   if (!window.SupportState.outputBlob) return;
+  const modalNameInp = document.getElementById('modalFileNameInput');
+  const rawEntered = modalNameInp ? modalNameInp.value : window.SupportState.outputFilename;
+  const ext = window.SupportState.outputExt || '.pdf';
+  const finalCleanName = sanitizeCleanFileName(rawEntered, 'Document', ext);
+  window.SupportState.outputFilename = finalCleanName;
+
   const url = URL.createObjectURL(window.SupportState.outputBlob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = window.SupportState.outputFilename;
+  a.download = finalCleanName;
   document.body.appendChild(a);
   a.click();
   setTimeout(() => {
     URL.revokeObjectURL(url);
     a.remove();
   }, 400);
-  showToast('Downloaded ' + window.SupportState.outputFilename, 'success');
+  showToast('Downloaded ' + finalCleanName, 'success');
 }
 
 async function sendOutputToCompressor() {
