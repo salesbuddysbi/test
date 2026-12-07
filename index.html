@@ -6,6 +6,8 @@
     <meta name="theme-color" content="#801C7D">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Sales Buddy">
+    <meta name="application-name" content="Sales Buddy">
     
     <title>Sales Buddy | SBI General</title>
     
@@ -141,6 +143,13 @@
             background-color: #ffffff;
         }
 
+        /* Modal Backdrop */
+        .modal-backdrop {
+            background-color: rgba(17, 24, 39, 0.65);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
         /* Interactions */
         .active-scale-98:active { transform: scale(0.98); }
 
@@ -165,6 +174,64 @@
     <div id="appToast" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 z-50 bg-sbiDark text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold hidden flex items-center gap-2 border border-gray-700">
         <i class="fas fa-info-circle text-sbiBlue"></i>
         <span id="appToastText">Notification</span>
+    </div>
+
+    <!-- #35: INSTALL SALES BUDDY AS NATIVE APP (ADD TO HOME SCREEN) MODAL -->
+    <div id="pwaInstallModal" class="fixed inset-0 z-50 modal-backdrop hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 w-full max-w-sm overflow-hidden flex flex-col">
+            <div class="bg-sbi-gradient px-5 py-4 flex items-center justify-between text-white">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-white bg-opacity-20 flex items-center justify-center text-white font-extrabold text-sm shadow-sm">
+                        SB
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold leading-tight">Install Sales Buddy</h3>
+                        <span class="text-9px uppercase font-bold tracking-wider opacity-85 block">Add to Home Screen</span>
+                    </div>
+                </div>
+                <button type="button" onclick="closeInstallModal()" class="w-8 h-8 rounded-full bg-white bg-opacity-20 flex items-center justify-center text-white active:scale-95">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
+            </div>
+            <div class="p-5 flex flex-col gap-3 text-xs text-gray-700">
+                <!-- iOS / Safari Step-by-Step Instructions -->
+                <div id="iosInstallSteps" class="hidden flex flex-col gap-2.5">
+                    <div class="bg-purple-50 border border-purple-100 rounded-xl p-3 flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-white text-sbiBlue flex items-center justify-center text-base shadow-sm flex-shrink-0">
+                            <i class="fas fa-share-square"></i>
+                        </div>
+                        <p class="leading-snug"><strong class="text-sbiDark">Step 1:</strong> Tap the <strong>Share</strong> button at the bottom of your Safari browser.</p>
+                    </div>
+                    <div class="bg-purple-50 border border-purple-100 rounded-xl p-3 flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-white text-sbiPurple flex items-center justify-center text-base shadow-sm flex-shrink-0">
+                            <i class="fas fa-plus-square"></i>
+                        </div>
+                        <p class="leading-snug"><strong class="text-sbiDark">Step 2:</strong> Scroll down and tap <strong>"Add to Home Screen"</strong>, then tap <strong>Add</strong>.</p>
+                    </div>
+                </div>
+
+                <!-- Android / Chrome / Desktop Instructions -->
+                <div id="androidInstallSteps" class="hidden flex flex-col gap-2.5">
+                    <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-white text-sbiBlue flex items-center justify-center text-base shadow-sm flex-shrink-0">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </div>
+                        <p class="leading-snug"><strong class="text-sbiDark">Step 1:</strong> Tap the <strong>3-dot menu (⋮)</strong> in the top-right corner of Chrome.</p>
+                    </div>
+                    <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-white text-sbiPurple flex items-center justify-center text-base shadow-sm flex-shrink-0">
+                            <i class="fas fa-mobile-alt"></i>
+                        </div>
+                        <p class="leading-snug"><strong class="text-sbiDark">Step 2:</strong> Select <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong>.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="px-5 py-3 bg-gray-50 border-t border-gray-100 flex justify-end">
+                <button type="button" onclick="closeInstallModal()" class="w-full bg-sbiDark text-white py-2.5 rounded-xl text-xs font-bold shadow-sm active-scale-98">
+                    Got It
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- APP HEADER (ONLY SIMBA & ENDORSE) -->
@@ -237,9 +304,12 @@
 
             <div class="px-5 flex-grow mt-3.5">
                 
-                <!-- Branded SBI Gradient Greeting -->
-                <div class="mb-3">
+                <!-- Branded SBI Gradient Greeting + 1-Tap Install App Pill (#35) -->
+                <div class="mb-3 flex items-center justify-between gap-2">
                     <h1 id="greeting-title" class="text-24px font-extrabold text-sbi-gradient tracking-tight leading-tight">Welcome!</h1>
+                    <button type="button" id="installAppTopBtn" onclick="triggerInstallSalesBuddyApp()" class="bg-purple-50 text-sbiPurple border border-purple-100 px-3 py-1 rounded-full text-10px font-extrabold flex items-center gap-1.5 shadow-sm active-scale-98 transition-transform flex-shrink-0">
+                        <i class="fas fa-mobile-alt text-sbiBlue"></i> Install App
+                    </button>
                 </div>
 
                 <!-- Module Cards -->
@@ -276,7 +346,7 @@
                         <i class="fas fa-chevron-right text-gray-300 ml-auto text-xs"></i>
                     </div>
 
-                    <!-- NEW MODULE: SUPPORT TOOLS (Opens supporttools.html from repository) -->
+                    <!-- SUPPORT TOOLS (Opens supporttools.html from repository) -->
                     <div class="glass-card p-3 rounded-2xl active-scale-98 transition-transform cursor-pointer border-l-4 border-l-teal-500 flex items-center gap-3" onclick="openCalculator('supporttools.html', 'homeView')">
                         <div class="w-10 h-10 bg-teal-50 text-teal-500 rounded-full flex items-center justify-center text-base flex-shrink-0"><i class="fas fa-tools"></i></div>
                         <div>
@@ -287,7 +357,7 @@
                 </div>
             </div>
 
-            <!-- FOOTER WITH CLAIM TOLL-FREE AUTO-DIAL NUMBERS (1800 210 3366 / 1800 210 6366) & CUSTOMER APPS -->
+            <!-- FOOTER WITH CLAIM TOLL-FREE AUTO-DIAL NUMBERS, CUSTOMER APPS & 1-TAP INSTALL SALES BUDDY -->
             <footer class="mt-5 bg-footerDark pt-3.5 pb-4 px-5 w-full rounded-t-2xl">
                 <div class="w-full max-w-md mx-auto">
                     
@@ -330,7 +400,7 @@
             </footer>
         </div>
 
-        <!-- 2. QUOTE PAGE VIEW (CLEAN PRODUCT CARDS — USPs REMOVED) -->
+        <!-- 2. QUOTE PAGE VIEW (CLEAN PRODUCT CARDS) -->
         <div id="quotePageView" class="app-view hidden flex-grow px-5 pt-5 transition-opacity duration-300 w-full max-w-3xl mx-auto">
             <button type="button" onclick="navigateTo('homeView')" class="mb-5 bg-white text-gray-600 active:bg-gray-100 px-4 py-2 rounded-full text-sm font-medium flex items-center gap-2 shadow-sm border border-gray-100 w-max">
                 <i class="fas fa-arrow-left"></i> Back to Dashboard
@@ -512,6 +582,94 @@
             return safeGetStorage("salesBuddyUserName") || "SBI General Advisor";
         }
 
+        // --- #35: INSTALL SALES BUDDY AS NATIVE APP (PWA MANIFEST + ADD TO HOME SCREEN PROMPT) ---
+        let deferredPwaPrompt = null;
+
+        function initSalesBuddyPWA() {
+            try {
+                // Generate crisp SBI General branded SVG app icon for Home Screen
+                const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+                    <defs>
+                        <linearGradient id="sbig" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#801C7D"/>
+                            <stop offset="100%" stop-color="#00A9E0"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="192" height="192" rx="42" fill="url(#sbig)"/>
+                    <text x="96" y="118" font-family="Poppins, Arial, sans-serif" font-size="76" font-weight="800" fill="#ffffff" text-anchor="middle">SB</text>
+                </svg>`;
+                const iconDataUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(svgIcon);
+
+                // Attach Apple Touch Icon dynamically
+                const appleIcon = document.createElement('link');
+                appleIcon.rel = 'apple-touch-icon';
+                appleIcon.href = iconDataUrl;
+                document.head.appendChild(appleIcon);
+
+                // Attach Web App Manifest dynamically (self-contained in single index.html)
+                const manifestObj = {
+                    name: "Sales Buddy | SBI General",
+                    short_name: "Sales Buddy",
+                    description: "SBI General One Touch Point Sales Portal",
+                    start_url: window.location.href.split('#')[0],
+                    display: "standalone",
+                    background_color: "#F7F7F7",
+                    theme_color: "#801C7D",
+                    icons: [
+                        { src: iconDataUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+                        { src: iconDataUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+                    ]
+                };
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                const manifestLink = document.createElement('link');
+                manifestLink.rel = 'manifest';
+                manifestLink.href = URL.createObjectURL(manifestBlob);
+                document.head.appendChild(manifestLink);
+
+                // Hide Install button automatically if already running as installed standalone app
+                const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+                if (isStandalone) {
+                    const topBtn = document.getElementById('installAppTopBtn');
+                    if (topBtn) topBtn.classList.add('hidden');
+                }
+            } catch (e) {}
+
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPwaPrompt = e;
+                const topBtn = document.getElementById('installAppTopBtn');
+                if (topBtn) topBtn.classList.remove('hidden');
+            });
+
+            window.addEventListener('appinstalled', () => {
+                deferredPwaPrompt = null;
+                const topBtn = document.getElementById('installAppTopBtn');
+                if (topBtn) topBtn.classList.add('hidden');
+                showToast("Sales Buddy installed on your Home Screen!");
+            });
+        }
+
+        async function triggerInstallSalesBuddyApp() {
+            if (deferredPwaPrompt) {
+                deferredPwaPrompt.prompt();
+                const { outcome } = await deferredPwaPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    deferredPwaPrompt = null;
+                }
+                return;
+            }
+
+            // Detect iOS vs Android/Desktop and show the 2-step visual Add to Home Screen modal
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+            document.getElementById('iosInstallSteps').classList.toggle('hidden', !isIOS);
+            document.getElementById('androidInstallSteps').classList.toggle('hidden', isIOS);
+            document.getElementById('pwaInstallModal').classList.remove('hidden');
+        }
+
+        function closeInstallModal() {
+            document.getElementById('pwaInstallModal').classList.add('hidden');
+        }
+
         // --- REPOSITORY-ONLY MULTI-BANNER AUTO-SCROLLING CAROUSEL (NO INBUILT FALLBACK BANNER) ---
         const BANNER_AUTO_SCROLL_MS = 4000;
         const REPO_BANNER_SLOTS = [
@@ -683,6 +841,7 @@
         // --- MANDATORY GREETING & VALIDATION LOGIC (NAME ONLY) ---
         document.addEventListener('DOMContentLoaded', () => {
             checkUserAuth();
+            initSalesBuddyPWA();
             initBannerTouchSwipe();
             refreshRepositoryLogo();
             refreshRepositoryBanner();
