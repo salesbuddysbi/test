@@ -18,11 +18,10 @@
     <!-- STATIC, BULLETPROOF CSS CDN -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
 
-    <!-- CSV Parser, PDF Generators & QR Code Generator -->
+    <!-- CSV Parser & PDF Generators -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
     <!-- CUSTOM STATIC STYLES -->
     <style>
@@ -151,12 +150,6 @@
             -webkit-backdrop-filter: blur(4px);
         }
 
-        #qrCodeContainer img,
-        #qrCodeContainer canvas {
-            margin: 0 auto;
-            display: block;
-        }
-
         /* Interactions */
         .active-scale-98:active { transform: scale(0.98); }
 
@@ -233,47 +226,9 @@
                     </div>
                 </div>
             </div>
-            <div class="px-5 py-3 bg-gray-50 border-t border-gray-100 flex items-center gap-2">
-                <button type="button" onclick="closeInstallModal(); openAppQrModal();" class="flex-1 bg-purple-50 text-sbiPurple border border-purple-100 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active-scale-98">
-                    <i class="fas fa-qrcode"></i> Show QR Code
-                </button>
-                <button type="button" onclick="closeInstallModal()" class="flex-1 bg-sbiDark text-white py-2.5 rounded-xl text-xs font-bold shadow-sm active-scale-98">
+            <div class="px-5 py-3 bg-gray-50 border-t border-gray-100 flex justify-end">
+                <button type="button" onclick="closeInstallModal()" class="w-full bg-sbiDark text-white py-2.5 rounded-xl text-xs font-bold shadow-sm active-scale-98">
                     Got It
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- #46: 1-TAP SHARE SALES BUDDY APP QR CODE MODAL (FOR TEAM & BRANCH ONBOARDING) -->
-    <div id="appQrModal" class="fixed inset-0 z-50 modal-backdrop hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 w-full max-w-sm overflow-hidden flex flex-col text-center">
-            <div class="bg-sbi-gradient px-5 py-4 flex items-center justify-between text-white">
-                <div class="flex items-center gap-2 text-left">
-                    <i class="fas fa-qrcode text-lg"></i>
-                    <div>
-                        <h3 class="text-base font-extrabold leading-tight">Sales Buddy QR</h3>
-                        <span class="text-9px uppercase font-bold tracking-wider opacity-85 block">Scan to Open &amp; Install Portal</span>
-                    </div>
-                </div>
-                <button type="button" onclick="closeAppQrModal()" class="w-8 h-8 rounded-full bg-white bg-opacity-20 flex items-center justify-center text-white active:scale-95">
-                    <i class="fas fa-times text-sm"></i>
-                </button>
-            </div>
-
-            <div class="p-6 flex flex-col items-center">
-                <div class="p-3.5 bg-white rounded-2xl border-2 border-purple-100 shadow-sm mb-3">
-                    <div id="qrCodeContainer" class="w-44 h-44 flex items-center justify-center"></div>
-                </div>
-                <span class="text-xs font-extrabold text-sbiPurple tracking-wide">Sales Buddy | SBI General</span>
-                <span id="qrPortalUrlLabel" class="text-10px text-gray-400 font-medium mt-0.5 break-all">https://salesbuddysbi.github.io/index/</span>
-            </div>
-
-            <div class="px-5 py-3.5 bg-gray-50 border-t border-gray-100 flex items-center gap-2.5">
-                <button type="button" onclick="sharePortalLinkWA()" class="flex-1 bg-green-500 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active-scale-98">
-                    <i class="fab fa-whatsapp text-sm"></i> Share Portal Link
-                </button>
-                <button type="button" onclick="copyPortalLink()" class="bg-white border border-gray-200 text-gray-700 px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active-scale-98">
-                    <i class="fas fa-copy"></i> Copy
                 </button>
             </div>
         </div>
@@ -302,7 +257,7 @@
     <!-- MAIN APP CONTAINER -->
     <main id="app-container" class="flex-grow flex flex-col pt-14">
         
-        <!-- 0. WELCOME / LOGIN VIEW (NAME ONLY) -->
+        <!-- 0. WELCOME / LOGIN VIEW (NAME ONLY WITH AUTO-FORMAT TITLE CASE #57) -->
         <div id="welcomeScreenView" class="app-view flex flex-col items-center justify-center min-h-100dvh px-5 w-full max-w-3xl mx-auto transition-opacity duration-300 fixed inset-0 bg-sbiLight z-40">
             <div class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100 w-full text-center max-w-md">
                 
@@ -315,7 +270,7 @@
                 
                 <div class="text-left mb-4">
                     <label for="userNameInput" class="text-xs font-bold text-gray-400 uppercase tracking-wide ml-1">Your Full Name</label>
-                    <input type="text" id="userNameInput" placeholder="e.g. John Doe" onkeydown="if(event.key==='Enter') saveAndEnter()" class="w-full mt-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold outline-none focus:border-sbiPurple focus:ring-1 focus:ring-sbiPurple transition-all text-center">
+                    <input type="text" id="userNameInput" placeholder="e.g. John Doe" autocomplete="name" autocapitalize="words" onblur="this.value = formatAdvisorTitleCase(this.value)" onkeydown="if(event.key==='Enter') saveAndEnter()" class="w-full mt-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold outline-none focus:border-sbiPurple focus:ring-1 focus:ring-sbiPurple transition-all text-center">
                 </div>
                 
                 <!-- Disclaimer -->
@@ -349,17 +304,12 @@
 
             <div class="px-5 flex-grow mt-3.5">
                 
-                <!-- Branded SBI Gradient Greeting + 1-Tap QR Code (#46) & Install App (#35) Pills -->
+                <!-- Branded SBI Gradient Greeting + 1-Tap Install App Pill (#35) -->
                 <div class="mb-3 flex items-center justify-between gap-2">
-                    <h1 id="greeting-title" class="text-22px md:text-24px font-extrabold text-sbi-gradient tracking-tight leading-tight truncate">Welcome!</h1>
-                    <div class="flex items-center gap-1.5 flex-shrink-0">
-                        <button type="button" onclick="openAppQrModal()" title="Share Sales Buddy QR Code" class="bg-blue-50 text-sbiBlue border border-blue-100 px-2.5 py-1 rounded-full text-10px font-extrabold flex items-center gap-1 shadow-sm active-scale-98 transition-transform">
-                            <i class="fas fa-qrcode"></i> QR
-                        </button>
-                        <button type="button" id="installAppTopBtn" onclick="triggerInstallSalesBuddyApp()" class="bg-purple-50 text-sbiPurple border border-purple-100 px-2.5 py-1 rounded-full text-10px font-extrabold flex items-center gap-1 shadow-sm active-scale-98 transition-transform">
-                            <i class="fas fa-mobile-alt text-sbiBlue"></i> Install App
-                        </button>
-                    </div>
+                    <h1 id="greeting-title" class="text-24px font-extrabold text-sbi-gradient tracking-tight leading-tight">Welcome!</h1>
+                    <button type="button" id="installAppTopBtn" onclick="triggerInstallSalesBuddyApp()" class="bg-purple-50 text-sbiPurple border border-purple-100 px-3 py-1 rounded-full text-10px font-extrabold flex items-center gap-1.5 shadow-sm active-scale-98 transition-transform flex-shrink-0">
+                        <i class="fas fa-mobile-alt text-sbiBlue"></i> Install App
+                    </button>
                 </div>
 
                 <!-- Module Cards -->
@@ -407,7 +357,7 @@
                 </div>
             </div>
 
-            <!-- FOOTER WITH CLAIM TOLL-FREE AUTO-DIAL NUMBERS, CUSTOMER APPS & 1-TAP INSTALL SALES BUDDY -->
+            <!-- FOOTER WITH CLAIM TOLL-FREE AUTO-DIAL NUMBERS & CUSTOMER APPS -->
             <footer class="mt-5 bg-footerDark pt-3.5 pb-4 px-5 w-full rounded-t-2xl">
                 <div class="w-full max-w-md mx-auto">
                     
@@ -576,7 +526,7 @@
             </div>
         </div>
         
-        <!-- 4. IFRAME CALCULATOR / SUPPORT TOOLS VIEW -->
+        <!-- 4. IFRAME CALCULATOR / SUPPORT TOOLS VIEW (WITH #53 ADVISOR NAME BRIDGE) -->
         <div id="calculatorView" class="app-view hidden flex-grow flex flex-col bg-white transition-opacity duration-300">
             <div class="w-full max-w-3xl mx-auto bg-white border-b border-gray-100 shadow-sm z-10 px-4 py-2 flex items-center">
                 <button type="button" onclick="navigateTo(currentCalcBackTarget)" class="text-gray-700 font-medium flex items-center gap-2 p-2 -ml-2 rounded-lg">
@@ -585,7 +535,7 @@
             </div>
             <div class="w-full flex-grow relative bg-gray-50">
                 <div id="calcLoader" class="absolute inset-0 flex justify-center items-center z-0"><i class="fas fa-spinner fa-spin text-3xl text-sbiBlue"></i></div>
-                <iframe id="calcFrame" src="about:blank" class="absolute inset-0 w-full h-full border-none bg-transparent" onload="document.getElementById('calcLoader').classList.add('hidden')"></iframe>
+                <iframe id="calcFrame" src="about:blank" class="absolute inset-0 w-full h-full border-none bg-transparent" onload="handleCalculatorIframeLoaded()"></iframe>
             </div>
         </div>
 
@@ -628,8 +578,21 @@
             setTimeout(() => { toast.classList.add('hidden'); }, 3500);
         }
 
+        // --- #57: AUTO-FORMAT & AUTO-CAPITALIZE ADVISOR NAME IN TITLE CASE ---
+        function formatAdvisorTitleCase(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/\s+/g, ' ')
+                .trim()
+                .split(' ')
+                .filter(Boolean)
+                .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+                .join(' ');
+        }
+
         function getAdvisorName() {
-            return safeGetStorage("salesBuddyUserName") || "SBI General Advisor";
+            const raw = safeGetStorage("salesBuddyUserName") || "SBI General Advisor";
+            return formatAdvisorTitleCase(raw);
         }
 
         // --- #35: INSTALL SALES BUDDY AS NATIVE APP (PWA MANIFEST + ADD TO HOME SCREEN PROMPT) ---
@@ -715,73 +678,62 @@
             document.getElementById('pwaInstallModal').classList.add('hidden');
         }
 
-        // --- #46: 1-TAP SHARE SALES BUDDY APP QR CODE (TEAM & BRANCH ONBOARDING) ---
-        let qrCodeRendered = false;
+        // --- #59: SILENT BACKGROUND PRE-FETCH FOR CHILD CALCULATORS & SUPPORT TOOLS ---
+        let calculatorsPrefetched = false;
+        const CHILD_MODULE_FILES = [
+            './super_health.html',
+            './health_alpha.html',
+            './super_top_up.html',
+            './emi_calculator.html',
+            './supporttools.html'
+        ];
 
-        function getPortalShareUrl() {
-            const loc = window.location.href.split('#')[0].split('?')[0];
-            if (loc.startsWith('http://') || loc.startsWith('https://')) {
-                return loc;
-            }
-            return 'https://salesbuddysbi.github.io/index/';
-        }
-
-        function openAppQrModal() {
-            const url = getPortalShareUrl();
-            const labelEl = document.getElementById('qrPortalUrlLabel');
-            if (labelEl) labelEl.innerText = url;
-
-            const container = document.getElementById('qrCodeContainer');
-            if (container && !qrCodeRendered && typeof QRCode !== 'undefined') {
-                container.innerHTML = '';
-                new QRCode(container, {
-                    text: url,
-                    width: 176,
-                    height: 176,
-                    colorDark: "#801C7D",
-                    colorLight: "#ffffff",
-                    correctLevel: QRCode.CorrectLevel.H
+        function prefetchChildModulePages() {
+            if (calculatorsPrefetched) return;
+            calculatorsPrefetched = true;
+            setTimeout(() => {
+                CHILD_MODULE_FILES.forEach(fileUrl => {
+                    try {
+                        const link = document.createElement('link');
+                        link.rel = 'prefetch';
+                        link.href = fileUrl;
+                        link.as = 'document';
+                        document.head.appendChild(link);
+                    } catch (e) {}
                 });
-                qrCodeRendered = true;
-            }
-            document.getElementById('appQrModal').classList.remove('hidden');
+            }, 600);
         }
 
-        function closeAppQrModal() {
-            document.getElementById('appQrModal').classList.add('hidden');
-        }
+        // --- #54: AUTO-WAKE & MIDNIGHT SESSION WATCHER ---
+        function initAutoWakeMidnightWatcher() {
+            const verifySessionAndRefresh = () => {
+                const today = new Date().toDateString();
+                const savedDate = safeGetStorage("salesBuddyVisitDate");
+                if (savedDate !== today) {
+                    checkUserAuth();
+                } else if (activeViewId === 'homeView') {
+                    refreshRepositoryBanner();
+                }
+            };
 
-        function sharePortalLinkWA() {
-            const url = getPortalShareUrl();
-            const waText = `*🚀 Sales Buddy | SBI General*\n_One Touch Point Sales Portal_\n\nAccess Quick Quotes, EMI Calculator, Cashless Network Hospitals, Resource Downloads & Support Tools:\n\n🔗 ${url}`;
-            shareOnWhatsApp(waText);
-        }
+            // Check immediately whenever phone screen wakes up or user switches back to Sales Buddy app
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    verifySessionAndRefresh();
+                }
+            });
 
-        function copyPortalLink() {
-            const url = getPortalShareUrl();
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(url).then(() => {
-                    showToast("Sales Buddy link copied to clipboard!");
-                }).catch(() => fallbackCopyText(url));
-            } else {
-                fallbackCopyText(url);
-            }
-        }
+            window.addEventListener('focus', () => {
+                verifySessionAndRefresh();
+            });
 
-        function fallbackCopyText(text) {
-            try {
-                const ta = document.createElement('textarea');
-                ta.value = text;
-                ta.style.position = 'fixed';
-                ta.style.opacity = '0';
-                document.body.appendChild(ta);
-                ta.select();
-                document.execCommand('copy');
-                document.body.removeChild(ta);
-                showToast("Sales Buddy link copied to clipboard!");
-            } catch (e) {
-                showToast("Copy not supported on this browser.");
-            }
+            // Background 60-second heartbeat to catch midnight date rollovers automatically
+            setInterval(() => {
+                const today = new Date().toDateString();
+                if (safeGetStorage("salesBuddyVisitDate") !== today && activeViewId !== 'welcomeScreenView') {
+                    checkUserAuth();
+                }
+            }, 60000);
         }
 
         // --- REPOSITORY-ONLY MULTI-BANNER AUTO-SCROLLING CAROUSEL (NO INBUILT FALLBACK BANNER) ---
@@ -952,11 +904,12 @@
             tryNextLogo();
         }
 
-        // --- MANDATORY GREETING & VALIDATION LOGIC (NAME ONLY) ---
+        // --- MANDATORY GREETING & VALIDATION LOGIC (NAME ONLY + #57 TITLE CASE + #59 PREFETCH) ---
         document.addEventListener('DOMContentLoaded', () => {
             checkUserAuth();
             initSalesBuddyPWA();
             initHardwareBackProtection();
+            initAutoWakeMidnightWatcher();
             initBannerTouchSwipe();
             refreshRepositoryLogo();
             refreshRepositoryBanner();
@@ -964,10 +917,14 @@
 
         function checkUserAuth() {
             const today = new Date().toDateString();
-            const savedName = safeGetStorage("salesBuddyUserName");
+            const rawSavedName = safeGetStorage("salesBuddyUserName");
+            const savedName = rawSavedName ? formatAdvisorTitleCase(rawSavedName) : "";
             const savedDate = safeGetStorage("salesBuddyVisitDate");
 
             if (savedName && savedDate === today) {
+                if (rawSavedName !== savedName) {
+                    safeSetStorage("salesBuddyUserName", savedName);
+                }
                 document.getElementById("greeting-title").innerText = "Welcome, " + savedName + "!";
                 
                 document.querySelectorAll('.app-view').forEach(view => view.classList.add('hidden'));
@@ -977,6 +934,9 @@
                 try {
                     window.history.replaceState({ viewId: 'homeView', calcBackTarget: 'homeView' }, '', '#homeView');
                 } catch (e) {}
+
+                // #59: Pre-fetch all child calculators & supporttools.html in background
+                prefetchChildModulePages();
             } else {
                 document.querySelectorAll('.app-view').forEach(view => view.classList.add('hidden'));
                 document.getElementById('welcomeScreenView').classList.remove('hidden');
@@ -990,16 +950,18 @@
         }
 
         function saveAndEnter() {
-            const nameInput = document.getElementById("userNameInput").value.trim();
+            const rawInput = document.getElementById("userNameInput").value;
+            const formattedName = formatAdvisorTitleCase(rawInput);
+            document.getElementById("userNameInput").value = formattedName;
             const errorText = document.getElementById("nameError");
             
             const nameValidationRegex = /^[A-Za-z\s]{3,}$/;
 
-            if (nameValidationRegex.test(nameInput)) {
+            if (nameValidationRegex.test(formattedName)) {
                 errorText.classList.add('hidden');
                 const today = new Date().toDateString();
                 
-                safeSetStorage("salesBuddyUserName", nameInput);
+                safeSetStorage("salesBuddyUserName", formattedName);
                 safeSetStorage("salesBuddyVisitDate", today);
                 
                 checkUserAuth();
@@ -1012,42 +974,32 @@
             }
         }
 
-        // --- #48: HARDWARE "BACK BUTTON" PROTECTION (NO ACCIDENTAL APP EXIT) & NAVIGATION ---
+        // --- #48: HARDWARE "BACK BUTTON" PROTECTION & #53: AUTO-PASS ADVISOR NAME TO CHILD PAGES ---
         const shareOnWhatsApp = (text) => window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
         let currentCalcBackTarget = 'homeView';
         let activeViewId = 'homeView';
 
         function initHardwareBackProtection() {
             window.addEventListener('popstate', (event) => {
-                // 1. If any popup modal is open, close the modal first without leaving the screen
-                const qrModal = document.getElementById('appQrModal');
                 const pwaModal = document.getElementById('pwaInstallModal');
-                if (qrModal && !qrModal.classList.contains('hidden')) {
-                    closeAppQrModal();
-                    try { window.history.pushState({ viewId: activeViewId }, '', '#' + activeViewId); } catch (e) {}
-                    return;
-                }
                 if (pwaModal && !pwaModal.classList.contains('hidden')) {
                     closeInstallModal();
                     try { window.history.pushState({ viewId: activeViewId }, '', '#' + activeViewId); } catch (e) {}
                     return;
                 }
 
-                // 2. If user is not authenticated for today, keep them on welcome screen
                 const today = new Date().toDateString();
                 if (safeGetStorage("salesBuddyVisitDate") !== today) {
                     checkUserAuth();
                     return;
                 }
 
-                // 3. Route gracefully through the view hierarchy instead of closing the browser tab
                 if (event.state && event.state.viewId && event.state.viewId !== 'welcomeScreenView') {
                     if (event.state.calcBackTarget) {
                         currentCalcBackTarget = event.state.calcBackTarget;
                     }
                     navigateTo(event.state.viewId, true);
                 } else if (activeViewId !== 'homeView') {
-                    // Fallback hierarchy if history state is empty
                     const parentMap = {
                         'downloadsListView': 'downloadsPageView',
                         'calculatorView': currentCalcBackTarget || 'homeView',
@@ -1061,7 +1013,6 @@
                         window.history.pushState({ viewId: fallbackTarget, calcBackTarget: currentCalcBackTarget }, '', '#' + fallbackTarget);
                     } catch (e) {}
                 } else {
-                    // Already on homeView — re-anchor history state so a single accidental back swipe doesn't exit
                     try {
                         window.history.pushState({ viewId: 'homeView', calcBackTarget: 'homeView' }, '', '#homeView');
                     } catch (e) {}
@@ -1101,13 +1052,52 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
+        // #53: Pass locked Advisor Name via URL query param, postMessage, and DOM injection into child calculators
         function openCalculator(url, backTarget = 'homeView') {
             currentCalcBackTarget = backTarget;
             document.getElementById('calcBackBtnText').innerText = backTarget === 'quotePageView' ? 'Products' : 'Dashboard';
-            document.getElementById('calcFrame').src = url; 
+            const advisorName = getAdvisorName();
+            const sep = url.includes('?') ? '&' : '?';
+            const targetUrlWithAdvisor = `${url}${sep}advisor=${encodeURIComponent(advisorName)}`;
+
+            document.getElementById('calcFrame').src = targetUrlWithAdvisor; 
             document.getElementById('calcLoader').classList.remove('hidden');
             navigateTo('calculatorView');
             document.body.classList.add('overflow-hidden'); 
+        }
+
+        function handleCalculatorIframeLoaded() {
+            document.getElementById('calcLoader').classList.add('hidden');
+            const frame = document.getElementById('calcFrame');
+            if (!frame || frame.src === 'about:blank') return;
+
+            const advisorName = getAdvisorName();
+
+            // 1. Send advisor name via postMessage
+            try {
+                if (frame.contentWindow) {
+                    frame.contentWindow.postMessage({
+                        type: 'SALES_BUDDY_ADVISOR',
+                        advisorName: advisorName,
+                        salesBuddyUserName: advisorName
+                    }, '*');
+                }
+            } catch (e) {}
+
+            // 2. Auto-populate common advisor name fields or labels inside same-origin child calculators
+            try {
+                const doc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+                if (doc) {
+                    const advisorInputs = doc.querySelectorAll('#advisorName, #agentName, #userName, #preparedBy, input[name="advisorName"], input[name="agentName"]');
+                    advisorInputs.forEach(inp => {
+                        if (!inp.value) inp.value = advisorName;
+                    });
+                    const advisorLabels = doc.querySelectorAll('#advisorNameDisplay, #agentNameDisplay, .advisor-name-display');
+                    advisorLabels.forEach(lbl => {
+                        lbl.innerText = advisorName;
+                    });
+                }
+            } catch (e) {}
         }
 
         // --- DOWNLOADS LOGIC ---
