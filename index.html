@@ -18,10 +18,11 @@
     <!-- STATIC, BULLETPROOF CSS CDN -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
 
-    <!-- CSV Parser & PDF Generators -->
+    <!-- CSV Parser, PDF Generators & QR Code Generator -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
     <!-- CUSTOM STATIC STYLES -->
     <style>
@@ -150,6 +151,12 @@
             -webkit-backdrop-filter: blur(4px);
         }
 
+        #qrCodeContainer img,
+        #qrCodeContainer canvas {
+            margin: 0 auto;
+            display: block;
+        }
+
         /* Interactions */
         .active-scale-98:active { transform: scale(0.98); }
 
@@ -226,9 +233,47 @@
                     </div>
                 </div>
             </div>
-            <div class="px-5 py-3 bg-gray-50 border-t border-gray-100 flex justify-end">
-                <button type="button" onclick="closeInstallModal()" class="w-full bg-sbiDark text-white py-2.5 rounded-xl text-xs font-bold shadow-sm active-scale-98">
+            <div class="px-5 py-3 bg-gray-50 border-t border-gray-100 flex items-center gap-2">
+                <button type="button" onclick="closeInstallModal(); openAppQrModal();" class="flex-1 bg-purple-50 text-sbiPurple border border-purple-100 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active-scale-98">
+                    <i class="fas fa-qrcode"></i> Show QR Code
+                </button>
+                <button type="button" onclick="closeInstallModal()" class="flex-1 bg-sbiDark text-white py-2.5 rounded-xl text-xs font-bold shadow-sm active-scale-98">
                     Got It
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- #46: 1-TAP SHARE SALES BUDDY APP QR CODE MODAL (FOR TEAM & BRANCH ONBOARDING) -->
+    <div id="appQrModal" class="fixed inset-0 z-50 modal-backdrop hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 w-full max-w-sm overflow-hidden flex flex-col text-center">
+            <div class="bg-sbi-gradient px-5 py-4 flex items-center justify-between text-white">
+                <div class="flex items-center gap-2 text-left">
+                    <i class="fas fa-qrcode text-lg"></i>
+                    <div>
+                        <h3 class="text-base font-extrabold leading-tight">Sales Buddy QR</h3>
+                        <span class="text-9px uppercase font-bold tracking-wider opacity-85 block">Scan to Open &amp; Install Portal</span>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAppQrModal()" class="w-8 h-8 rounded-full bg-white bg-opacity-20 flex items-center justify-center text-white active:scale-95">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
+            </div>
+
+            <div class="p-6 flex flex-col items-center">
+                <div class="p-3.5 bg-white rounded-2xl border-2 border-purple-100 shadow-sm mb-3">
+                    <div id="qrCodeContainer" class="w-44 h-44 flex items-center justify-center"></div>
+                </div>
+                <span class="text-xs font-extrabold text-sbiPurple tracking-wide">Sales Buddy | SBI General</span>
+                <span id="qrPortalUrlLabel" class="text-10px text-gray-400 font-medium mt-0.5 break-all">https://salesbuddysbi.github.io/index/</span>
+            </div>
+
+            <div class="px-5 py-3.5 bg-gray-50 border-t border-gray-100 flex items-center gap-2.5">
+                <button type="button" onclick="sharePortalLinkWA()" class="flex-1 bg-green-500 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active-scale-98">
+                    <i class="fab fa-whatsapp text-sm"></i> Share Portal Link
+                </button>
+                <button type="button" onclick="copyPortalLink()" class="bg-white border border-gray-200 text-gray-700 px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active-scale-98">
+                    <i class="fas fa-copy"></i> Copy
                 </button>
             </div>
         </div>
@@ -304,12 +349,17 @@
 
             <div class="px-5 flex-grow mt-3.5">
                 
-                <!-- Branded SBI Gradient Greeting + 1-Tap Install App Pill (#35) -->
+                <!-- Branded SBI Gradient Greeting + 1-Tap QR Code (#46) & Install App (#35) Pills -->
                 <div class="mb-3 flex items-center justify-between gap-2">
-                    <h1 id="greeting-title" class="text-24px font-extrabold text-sbi-gradient tracking-tight leading-tight">Welcome!</h1>
-                    <button type="button" id="installAppTopBtn" onclick="triggerInstallSalesBuddyApp()" class="bg-purple-50 text-sbiPurple border border-purple-100 px-3 py-1 rounded-full text-10px font-extrabold flex items-center gap-1.5 shadow-sm active-scale-98 transition-transform flex-shrink-0">
-                        <i class="fas fa-mobile-alt text-sbiBlue"></i> Install App
-                    </button>
+                    <h1 id="greeting-title" class="text-22px md:text-24px font-extrabold text-sbi-gradient tracking-tight leading-tight truncate">Welcome!</h1>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button type="button" onclick="openAppQrModal()" title="Share Sales Buddy QR Code" class="bg-blue-50 text-sbiBlue border border-blue-100 px-2.5 py-1 rounded-full text-10px font-extrabold flex items-center gap-1 shadow-sm active-scale-98 transition-transform">
+                            <i class="fas fa-qrcode"></i> QR
+                        </button>
+                        <button type="button" id="installAppTopBtn" onclick="triggerInstallSalesBuddyApp()" class="bg-purple-50 text-sbiPurple border border-purple-100 px-2.5 py-1 rounded-full text-10px font-extrabold flex items-center gap-1 shadow-sm active-scale-98 transition-transform">
+                            <i class="fas fa-mobile-alt text-sbiBlue"></i> Install App
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Module Cards -->
@@ -587,7 +637,6 @@
 
         function initSalesBuddyPWA() {
             try {
-                // Generate crisp SBI General branded SVG app icon for Home Screen
                 const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
                     <defs>
                         <linearGradient id="sbig" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -600,13 +649,11 @@
                 </svg>`;
                 const iconDataUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(svgIcon);
 
-                // Attach Apple Touch Icon dynamically
                 const appleIcon = document.createElement('link');
                 appleIcon.rel = 'apple-touch-icon';
                 appleIcon.href = iconDataUrl;
                 document.head.appendChild(appleIcon);
 
-                // Attach Web App Manifest dynamically (self-contained in single index.html)
                 const manifestObj = {
                     name: "Sales Buddy | SBI General",
                     short_name: "Sales Buddy",
@@ -626,7 +673,6 @@
                 manifestLink.href = URL.createObjectURL(manifestBlob);
                 document.head.appendChild(manifestLink);
 
-                // Hide Install button automatically if already running as installed standalone app
                 const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
                 if (isStandalone) {
                     const topBtn = document.getElementById('installAppTopBtn');
@@ -659,7 +705,6 @@
                 return;
             }
 
-            // Detect iOS vs Android/Desktop and show the 2-step visual Add to Home Screen modal
             const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
             document.getElementById('iosInstallSteps').classList.toggle('hidden', !isIOS);
             document.getElementById('androidInstallSteps').classList.toggle('hidden', isIOS);
@@ -668,6 +713,75 @@
 
         function closeInstallModal() {
             document.getElementById('pwaInstallModal').classList.add('hidden');
+        }
+
+        // --- #46: 1-TAP SHARE SALES BUDDY APP QR CODE (TEAM & BRANCH ONBOARDING) ---
+        let qrCodeRendered = false;
+
+        function getPortalShareUrl() {
+            const loc = window.location.href.split('#')[0].split('?')[0];
+            if (loc.startsWith('http://') || loc.startsWith('https://')) {
+                return loc;
+            }
+            return 'https://salesbuddysbi.github.io/index/';
+        }
+
+        function openAppQrModal() {
+            const url = getPortalShareUrl();
+            const labelEl = document.getElementById('qrPortalUrlLabel');
+            if (labelEl) labelEl.innerText = url;
+
+            const container = document.getElementById('qrCodeContainer');
+            if (container && !qrCodeRendered && typeof QRCode !== 'undefined') {
+                container.innerHTML = '';
+                new QRCode(container, {
+                    text: url,
+                    width: 176,
+                    height: 176,
+                    colorDark: "#801C7D",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+                qrCodeRendered = true;
+            }
+            document.getElementById('appQrModal').classList.remove('hidden');
+        }
+
+        function closeAppQrModal() {
+            document.getElementById('appQrModal').classList.add('hidden');
+        }
+
+        function sharePortalLinkWA() {
+            const url = getPortalShareUrl();
+            const waText = `*🚀 Sales Buddy | SBI General*\n_One Touch Point Sales Portal_\n\nAccess Quick Quotes, EMI Calculator, Cashless Network Hospitals, Resource Downloads & Support Tools:\n\n🔗 ${url}`;
+            shareOnWhatsApp(waText);
+        }
+
+        function copyPortalLink() {
+            const url = getPortalShareUrl();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(() => {
+                    showToast("Sales Buddy link copied to clipboard!");
+                }).catch(() => fallbackCopyText(url));
+            } else {
+                fallbackCopyText(url);
+            }
+        }
+
+        function fallbackCopyText(text) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast("Sales Buddy link copied to clipboard!");
+            } catch (e) {
+                showToast("Copy not supported on this browser.");
+            }
         }
 
         // --- REPOSITORY-ONLY MULTI-BANNER AUTO-SCROLLING CAROUSEL (NO INBUILT FALLBACK BANNER) ---
@@ -842,6 +956,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             checkUserAuth();
             initSalesBuddyPWA();
+            initHardwareBackProtection();
             initBannerTouchSwipe();
             refreshRepositoryLogo();
             refreshRepositoryBanner();
@@ -858,10 +973,15 @@
                 document.querySelectorAll('.app-view').forEach(view => view.classList.add('hidden'));
                 document.getElementById('homeView').classList.remove('hidden');
                 document.getElementById('main-nav').classList.remove('hidden');
+                activeViewId = 'homeView';
+                try {
+                    window.history.replaceState({ viewId: 'homeView', calcBackTarget: 'homeView' }, '', '#homeView');
+                } catch (e) {}
             } else {
                 document.querySelectorAll('.app-view').forEach(view => view.classList.add('hidden'));
                 document.getElementById('welcomeScreenView').classList.remove('hidden');
                 document.getElementById('main-nav').classList.add('hidden');
+                activeViewId = 'welcomeScreenView';
                 
                 if (savedName) {
                     document.getElementById("userNameInput").value = savedName;
@@ -892,11 +1012,64 @@
             }
         }
 
-        // --- NAVIGATION & CALCULATOR ---
+        // --- #48: HARDWARE "BACK BUTTON" PROTECTION (NO ACCIDENTAL APP EXIT) & NAVIGATION ---
         const shareOnWhatsApp = (text) => window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
         let currentCalcBackTarget = 'homeView';
+        let activeViewId = 'homeView';
 
-        function navigateTo(viewId) {
+        function initHardwareBackProtection() {
+            window.addEventListener('popstate', (event) => {
+                // 1. If any popup modal is open, close the modal first without leaving the screen
+                const qrModal = document.getElementById('appQrModal');
+                const pwaModal = document.getElementById('pwaInstallModal');
+                if (qrModal && !qrModal.classList.contains('hidden')) {
+                    closeAppQrModal();
+                    try { window.history.pushState({ viewId: activeViewId }, '', '#' + activeViewId); } catch (e) {}
+                    return;
+                }
+                if (pwaModal && !pwaModal.classList.contains('hidden')) {
+                    closeInstallModal();
+                    try { window.history.pushState({ viewId: activeViewId }, '', '#' + activeViewId); } catch (e) {}
+                    return;
+                }
+
+                // 2. If user is not authenticated for today, keep them on welcome screen
+                const today = new Date().toDateString();
+                if (safeGetStorage("salesBuddyVisitDate") !== today) {
+                    checkUserAuth();
+                    return;
+                }
+
+                // 3. Route gracefully through the view hierarchy instead of closing the browser tab
+                if (event.state && event.state.viewId && event.state.viewId !== 'welcomeScreenView') {
+                    if (event.state.calcBackTarget) {
+                        currentCalcBackTarget = event.state.calcBackTarget;
+                    }
+                    navigateTo(event.state.viewId, true);
+                } else if (activeViewId !== 'homeView') {
+                    // Fallback hierarchy if history state is empty
+                    const parentMap = {
+                        'downloadsListView': 'downloadsPageView',
+                        'calculatorView': currentCalcBackTarget || 'homeView',
+                        'quotePageView': 'homeView',
+                        'cashlessView': 'homeView',
+                        'downloadsPageView': 'homeView'
+                    };
+                    const fallbackTarget = parentMap[activeViewId] || 'homeView';
+                    navigateTo(fallbackTarget, true);
+                    try {
+                        window.history.pushState({ viewId: fallbackTarget, calcBackTarget: currentCalcBackTarget }, '', '#' + fallbackTarget);
+                    } catch (e) {}
+                } else {
+                    // Already on homeView — re-anchor history state so a single accidental back swipe doesn't exit
+                    try {
+                        window.history.pushState({ viewId: 'homeView', calcBackTarget: 'homeView' }, '', '#homeView');
+                    } catch (e) {}
+                }
+            });
+        }
+
+        function navigateTo(viewId, skipHistoryPush = false) {
             if (viewId === 'homeView') {
                 const today = new Date().toDateString();
                 if (safeGetStorage("salesBuddyVisitDate") !== today) {
@@ -907,7 +1080,19 @@
             }
 
             document.querySelectorAll('.app-view').forEach(view => view.classList.add('hidden'));
-            document.getElementById(viewId).classList.remove('hidden');
+            const targetEl = document.getElementById(viewId);
+            if (targetEl) targetEl.classList.remove('hidden');
+
+            if (!skipHistoryPush && viewId !== activeViewId && viewId !== 'welcomeScreenView') {
+                try {
+                    window.history.pushState({
+                        viewId: viewId,
+                        calcBackTarget: currentCalcBackTarget
+                    }, '', '#' + viewId);
+                } catch (e) {}
+            }
+
+            activeViewId = viewId;
             
             if(viewId !== 'calculatorView') { 
                 document.getElementById('calcFrame').src = 'about:blank'; 
@@ -958,7 +1143,7 @@
                 }
 
                 const serverFileName = item.slug + ".pdf";
-                const baseUrl = window.location.href.split('index.html')[0];
+                const baseUrl = window.location.href.split('index.html')[0].split('#')[0];
                 const fileUrl = baseUrl.endsWith('/') ? baseUrl + serverFileName : baseUrl + '/' + serverFileName;
                 const iconDisplay = item.icon ? `<div class="text-xl">${item.icon}</div>` : `<i class="fas fa-file-pdf text-red-500 text-lg"></i>`;
 
