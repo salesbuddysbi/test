@@ -77,6 +77,7 @@
         .text-teal-500 { color: #14b8a6; }
         .text-teal-600 { color: #0d9488; }
         .bg-teal-50 { background-color: #f0fdfa; }
+        .bg-teal-500 { background-color: #14b8a6; }
         .border-teal-100 { border-color: #ccfbf1; }
         .border-l-teal-500 { border-left-color: #14b8a6; }
 
@@ -174,6 +175,46 @@
     <div id="appToast" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 z-50 bg-sbiDark text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold hidden flex items-center gap-2 border border-gray-700">
         <i class="fas fa-info-circle text-sbiBlue"></i>
         <span id="appToastText">Notification</span>
+    </div>
+
+    <!-- PRODUCT-WISE QUOTE REPORT & DOWNLOAD MODAL -->
+    <div id="quoteReportModal" onclick="if(event.target===this) closeQuoteReportModal()" class="fixed inset-0 z-50 modal-backdrop hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 w-full max-w-lg overflow-hidden flex flex-col" style="max-height: 85vh;">
+            <div class="bg-sbi-gradient px-4 py-3.5 text-white flex items-center justify-between">
+                <div>
+                    <h3 id="quoteReportTitle" class="text-sm font-bold leading-tight">Quote Report</h3>
+                    <p id="quoteReportSubtitle" class="text-10px opacity-90 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeQuoteReportModal()" class="w-8 h-8 rounded-full bg-white bg-opacity-20 flex items-center justify-center text-white hover:bg-opacity-30 transition-colors" aria-label="Close report">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
+            </div>
+
+            <!-- Period Toggle & Count Bar -->
+            <div class="px-4 py-2.5 bg-gray-50 border-b border-gray-100 flex items-center justify-between gap-2">
+                <div class="inline-flex rounded-lg bg-white border border-gray-200 p-0.5">
+                    <button type="button" id="quoteModalTabFTD" onclick="switchQuoteModalPeriod('FTD')" class="px-3 py-1 rounded-md text-11px font-bold transition-colors">FTD</button>
+                    <button type="button" id="quoteModalTabMTD" onclick="switchQuoteModalPeriod('MTD')" class="px-3 py-1 rounded-md text-11px font-bold transition-colors">MTD</button>
+                    <button type="button" id="quoteModalTabYTD" onclick="switchQuoteModalPeriod('YTD')" class="px-3 py-1 rounded-md text-11px font-bold transition-colors">YTD</button>
+                </div>
+                <span id="quoteReportCountBadge" class="text-11px font-bold text-sbiPurple bg-purple-50 px-2.5 py-1 rounded-full border border-purple-100">0 Records</span>
+            </div>
+
+            <!-- Clicked Records Preview -->
+            <div id="quoteReportList" class="p-4 overflow-y-auto flex-grow space-y-2" style="max-height: 46vh;">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- Download Actions -->
+            <div class="px-4 py-3 bg-gray-50 border-t border-gray-100 flex items-center gap-2.5">
+                <button type="button" id="quoteDownloadCsvBtn" onclick="downloadQuoteReportCSV()" class="flex-1 bg-green-600 text-white py-2.5 px-3 rounded-xl font-bold text-xs shadow-sm active-scale-98 flex items-center justify-center gap-1.5">
+                    <i class="fas fa-file-excel"></i> Download Excel (CSV)
+                </button>
+                <button type="button" id="quoteDownloadPdfBtn" onclick="downloadQuoteReportPDF()" class="flex-1 bg-sbiPurple text-white py-2.5 px-3 rounded-xl font-bold text-xs shadow-sm active-scale-98 flex items-center justify-center gap-1.5">
+                    <i class="fas fa-file-pdf"></i> Download PDF
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- #35: INSTALL SALES BUDDY AS NATIVE APP (ADD TO HOME SCREEN) MODAL -->
@@ -432,6 +473,118 @@
                     <div class="w-11 h-11 bg-teal-50 rounded-full flex items-center justify-center flex-shrink-0"><i class="fas fa-layer-group text-lg text-teal-500"></i></div>
                     <h3 class="text-15px font-bold text-sbiDark">Super Top-Up</h3>
                     <i class="fas fa-chevron-right text-gray-300 ml-auto text-sm"></i>
+                </div>
+            </div>
+
+            <!-- PRODUCT-WISE MTD & YTD QUOTES COUNT SUMMARY -->
+            <div class="mt-5 mb-6 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="px-3.5 py-2.5 bg-gray-50 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-xs font-bold text-sbiDark uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fas fa-chart-bar text-sbiPurple"></i> Quotes Count
+                    </h3>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <input type="date" id="quoteFtdDateSelect" onchange="onQuoteFtdDateChange()" aria-label="Select FTD Date" class="bg-white border border-gray-200 rounded-lg px-2 py-1 text-11px font-bold text-sbiDark outline-none focus:border-sbiPurple cursor-pointer" style="max-width: 118px;">
+                        <select id="quoteMtdMonthSelect" onchange="onQuotePeriodFilterChange()" aria-label="Select MTD Month" class="bg-white border border-gray-200 rounded-lg px-2 py-1 text-11px font-bold text-sbiDark outline-none focus:border-sbiPurple cursor-pointer"></select>
+                        <select id="quoteYtdFySelect" onchange="onQuoteFyFilterChange()" aria-label="Select Financial Year" class="bg-white border border-gray-200 rounded-lg px-2 py-1 text-11px font-bold text-sbiDark outline-none focus:border-sbiPurple cursor-pointer"></select>
+                        <button type="button" onclick="openQuoteReportModal('ALL', 'FTD')" class="text-11px font-bold text-sbiPurple bg-purple-50 border border-purple-100 px-2 py-1 rounded-lg flex items-center gap-1 active-scale-98 flex-shrink-0" aria-label="Download Report">
+                            <i class="fas fa-download"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-gray-100 text-10px uppercase tracking-wider text-gray-400 bg-white">
+                                <th class="py-2.5 pl-3.5 pr-2 font-bold">Product</th>
+                                <th class="py-2.5 px-1.5 text-center font-bold">FTD</th>
+                                <th class="py-2.5 px-1.5 text-center font-bold">MTD</th>
+                                <th class="py-2.5 pl-1.5 pr-3.5 text-center font-bold">YTD</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 text-xs">
+                            <tr class="hover:bg-blue-50 transition-colors">
+                                <td onclick="openQuoteReportModal('super_health', 'FTD')" class="py-2.5 pl-3.5 pr-2 font-semibold text-sbiDark cursor-pointer">
+                                    <span class="inline-block w-2 h-2 rounded-full bg-sbiBlue mr-1.5"></span>Super Health
+                                </td>
+                                <td class="py-2.5 px-1.5 text-center">
+                                    <button type="button" onclick="openQuoteReportModal('super_health', 'FTD')" class="px-2.5 py-1 rounded-full bg-green-50 text-green-700 font-bold text-xs border border-green-100 active-scale-98" style="min-width: 38px;">
+                                        <span id="ftdCount_super_health">0</span>
+                                    </button>
+                                </td>
+                                <td class="py-2.5 px-1.5 text-center">
+                                    <button type="button" onclick="openQuoteReportModal('super_health', 'MTD')" class="px-2.5 py-1 rounded-full bg-blue-50 text-sbiBlue font-bold text-xs border border-blue-100 active-scale-98" style="min-width: 38px;">
+                                        <span id="mtdCount_super_health">0</span>
+                                    </button>
+                                </td>
+                                <td class="py-2.5 pl-1.5 pr-3.5 text-center">
+                                    <button type="button" onclick="openQuoteReportModal('super_health', 'YTD')" class="px-2.5 py-1 rounded-full bg-gray-100 text-sbiDark font-bold text-xs border border-gray-200 active-scale-98" style="min-width: 38px;">
+                                        <span id="ytdCount_super_health">0</span>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr class="hover:bg-purple-50 transition-colors">
+                                <td onclick="openQuoteReportModal('health_alpha', 'FTD')" class="py-2.5 pl-3.5 pr-2 font-semibold text-sbiDark cursor-pointer">
+                                    <span class="inline-block w-2 h-2 rounded-full bg-sbiPurple mr-1.5"></span>Health Alpha - Select
+                                </td>
+                                <td class="py-2.5 px-1.5 text-center">
+                                    <button type="button" onclick="openQuoteReportModal('health_alpha', 'FTD')" class="px-2.5 py-1 rounded-full bg-green-50 text-green-700 font-bold text-xs border border-green-100 active-scale-98" style="min-width: 38px;">
+                                        <span id="ftdCount_health_alpha">0</span>
+                                    </button>
+                                </td>
+                                <td class="py-2.5 px-1.5 text-center">
+                                    <button type="button" onclick="openQuoteReportModal('health_alpha', 'MTD')" class="px-2.5 py-1 rounded-full bg-purple-50 text-sbiPurple font-bold text-xs border border-purple-100 active-scale-98" style="min-width: 38px;">
+                                        <span id="mtdCount_health_alpha">0</span>
+                                    </button>
+                                </td>
+                                <td class="py-2.5 pl-1.5 pr-3.5 text-center">
+                                    <button type="button" onclick="openQuoteReportModal('health_alpha', 'YTD')" class="px-2.5 py-1 rounded-full bg-gray-100 text-sbiDark font-bold text-xs border border-gray-200 active-scale-98" style="min-width: 38px;">
+                                        <span id="ytdCount_health_alpha">0</span>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr class="hover:bg-teal-50 transition-colors">
+                                <td onclick="openQuoteReportModal('super_top_up', 'FTD')" class="py-2.5 pl-3.5 pr-2 font-semibold text-sbiDark cursor-pointer">
+                                    <span class="inline-block w-2 h-2 rounded-full bg-teal-500 mr-1.5"></span>Super Top-Up
+                                </td>
+                                <td class="py-2.5 px-1.5 text-center">
+                                    <button type="button" onclick="openQuoteReportModal('super_top_up', 'FTD')" class="px-2.5 py-1 rounded-full bg-green-50 text-green-700 font-bold text-xs border border-green-100 active-scale-98" style="min-width: 38px;">
+                                        <span id="ftdCount_super_top_up">0</span>
+                                    </button>
+                                </td>
+                                <td class="py-2.5 px-1.5 text-center">
+                                    <button type="button" onclick="openQuoteReportModal('super_top_up', 'MTD')" class="px-2.5 py-1 rounded-full bg-teal-50 text-teal-600 font-bold text-xs border border-teal-100 active-scale-98" style="min-width: 38px;">
+                                        <span id="mtdCount_super_top_up">0</span>
+                                    </button>
+                                </td>
+                                <td class="py-2.5 pl-1.5 pr-3.5 text-center">
+                                    <button type="button" onclick="openQuoteReportModal('super_top_up', 'YTD')" class="px-2.5 py-1 rounded-full bg-gray-100 text-sbiDark font-bold text-xs border border-gray-200 active-scale-98" style="min-width: 38px;">
+                                        <span id="ytdCount_super_top_up">0</span>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-gray-50 border-t border-gray-200 text-xs font-bold">
+                                <td onclick="openQuoteReportModal('ALL', 'FTD')" class="py-2.5 pl-3.5 pr-2 text-sbiDark cursor-pointer">Total Quotes</td>
+                                <td class="py-2.5 px-1.5 text-center">
+                                    <button type="button" onclick="openQuoteReportModal('ALL', 'FTD')" class="px-2.5 py-1 rounded-full bg-green-600 text-white font-bold text-xs shadow-sm active-scale-98" style="min-width: 38px;">
+                                        <span id="ftdCount_ALL">0</span>
+                                    </button>
+                                </td>
+                                <td class="py-2.5 px-1.5 text-center">
+                                    <button type="button" onclick="openQuoteReportModal('ALL', 'MTD')" class="px-2.5 py-1 rounded-full bg-sbiPurple text-white font-bold text-xs shadow-sm active-scale-98" style="min-width: 38px;">
+                                        <span id="mtdCount_ALL">0</span>
+                                    </button>
+                                </td>
+                                <td class="py-2.5 pl-1.5 pr-3.5 text-center">
+                                    <button type="button" onclick="openQuoteReportModal('ALL', 'YTD')" class="px-2.5 py-1 rounded-full bg-sbiDark text-white font-bold text-xs shadow-sm active-scale-98" style="min-width: 38px;">
+                                        <span id="ytdCount_ALL">0</span>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
                 </div>
             </div>
         </div>
@@ -774,6 +927,694 @@
                 inFlightSheetSyncKeys.delete(dedupeKey);
             }
         }
+
+        // --- PRODUCT-WISE MTD & YTD QUOTE CLICK TRACKING & REPORT DOWNLOAD ---
+        const QUOTE_CLICK_STORAGE_KEY = "salesBuddyQuoteClickLogs";
+        const QUOTE_PRODUCTS = {
+            super_health: { key: 'super_health', file: 'super_health.html', name: 'Super Health' },
+            health_alpha: { key: 'health_alpha', file: 'health_alpha.html', name: 'Health Alpha - Select' },
+            super_top_up: { key: 'super_top_up', file: 'super_top_up.html', name: 'Super Top-Up' }
+        };
+        let activeQuoteModalState = { productKey: 'ALL', period: 'MTD', records: [] };
+
+        function getQuoteProductMetaByUrl(url) {
+            const lower = String(url || '').toLowerCase();
+            if (lower.includes('super_health')) return QUOTE_PRODUCTS.super_health;
+            if (lower.includes('health_alpha')) return QUOTE_PRODUCTS.health_alpha;
+            if (lower.includes('super_top_up')) return QUOTE_PRODUCTS.super_top_up;
+            return null;
+        }
+
+        const QUOTE_MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        let selectedQuoteFtdIso = null;
+        let selectedQuoteFyStartYear = null;
+        let selectedQuoteMonthYm = null;
+
+        function getCurrentIndianFYStartYear(refDate = new Date()) {
+            return refDate.getMonth() >= 3 ? refDate.getFullYear() : refDate.getFullYear() - 1;
+        }
+
+        function getCurrentYm(refDate = new Date()) {
+            return `${refDate.getFullYear()}-${String(refDate.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function buildFyMonthsList(fyStartYear) {
+            const months = [];
+            for (let i = 0; i < 12; i++) {
+                const mIdx = (3 + i) % 12; // Apr (3) .. Mar (2)
+                const y = mIdx >= 3 ? fyStartYear : fyStartYear + 1;
+                const ym = `${y}-${String(mIdx + 1).padStart(2, '0')}`;
+                months.push({ ym, label: `${QUOTE_MONTH_NAMES[mIdx]} ${y}` });
+            }
+            return months;
+        }
+
+        function populateQuotePeriodSelectors() {
+            const ftdInput = document.getElementById('quoteFtdDateSelect');
+            const fySelect = document.getElementById('quoteYtdFySelect');
+            const monthSelect = document.getElementById('quoteMtdMonthSelect');
+            if (!fySelect || !monthSelect) return;
+
+            const now = new Date();
+            const todayIso = formatIsoDateLocal(now);
+            const currentFyStart = getCurrentIndianFYStartYear(now);
+            const currentYm = getCurrentYm(now);
+
+            if (!selectedQuoteFtdIso) {
+                selectedQuoteFtdIso = todayIso;
+            }
+            if (ftdInput) {
+                ftdInput.max = todayIso;
+                if (ftdInput.value !== selectedQuoteFtdIso) {
+                    ftdInput.value = selectedQuoteFtdIso;
+                }
+            }
+
+            const logs = getStoredQuoteClickLogs();
+            const fySet = new Set([currentFyStart - 1, currentFyStart]);
+            logs.forEach(item => {
+                if (item && item.dateIso && /^\d{4}-\d{2}-\d{2}$/.test(item.dateIso)) {
+                    const y = parseInt(item.dateIso.slice(0, 4), 10);
+                    const m = parseInt(item.dateIso.slice(5, 7), 10) - 1;
+                    fySet.add(m >= 3 ? y : y - 1);
+                }
+            });
+
+            const sortedFys = Array.from(fySet).sort((a, b) => b - a);
+            if (!selectedQuoteFyStartYear || !fySet.has(selectedQuoteFyStartYear)) {
+                selectedQuoteFyStartYear = currentFyStart;
+            }
+
+            fySelect.innerHTML = sortedFys.map(fy => {
+                const label = `FY ${String(fy).slice(-2)}-${String(fy + 1).slice(-2)}`;
+                return `<option value="${fy}" ${fy === selectedQuoteFyStartYear ? 'selected' : ''}>${label}</option>`;
+            }).join('');
+
+            const fyMonths = buildFyMonthsList(selectedQuoteFyStartYear);
+            const validYms = fyMonths.map(m => m.ym);
+            if (!selectedQuoteMonthYm || !validYms.includes(selectedQuoteMonthYm)) {
+                selectedQuoteMonthYm = validYms.includes(currentYm) ? currentYm : fyMonths[0].ym;
+            }
+
+            monthSelect.innerHTML = fyMonths.map(m =>
+                `<option value="${m.ym}" ${m.ym === selectedQuoteMonthYm ? 'selected' : ''}>${m.label}</option>`
+            ).join('');
+        }
+
+        function onQuoteFyFilterChange() {
+            const fySelect = document.getElementById('quoteYtdFySelect');
+            if (!fySelect) return;
+            selectedQuoteFyStartYear = parseInt(fySelect.value, 10);
+            const currentYm = getCurrentYm(new Date());
+            const fyMonths = buildFyMonthsList(selectedQuoteFyStartYear);
+            selectedQuoteMonthYm = fyMonths.some(m => m.ym === currentYm) ? currentYm : fyMonths[0].ym;
+            populateQuotePeriodSelectors();
+            renderQuoteCountsSummary();
+        }
+
+        function onQuoteFtdDateChange() {
+            const ftdInput = document.getElementById('quoteFtdDateSelect');
+            if (ftdInput && ftdInput.value) {
+                selectedQuoteFtdIso = ftdInput.value;
+            } else {
+                selectedQuoteFtdIso = formatIsoDateLocal(new Date());
+            }
+            renderQuoteCountsSummary();
+        }
+
+        function onQuotePeriodFilterChange() {
+            const monthSelect = document.getElementById('quoteMtdMonthSelect');
+            if (monthSelect) selectedQuoteMonthYm = monthSelect.value;
+            renderQuoteCountsSummary();
+        }
+
+        function getIndianFYContext(refDate = new Date()) {
+            const fyStartYear = selectedQuoteFyStartYear || getCurrentIndianFYStartYear(refDate);
+            const fyEndYear = fyStartYear + 1;
+            const fyStartIso = `${fyStartYear}-04-01`;
+            const fyEndIso = `${fyEndYear}-03-31`;
+            const ym = selectedQuoteMonthYm || getCurrentYm(refDate);
+            const [yStr, mStr] = ym.split('-');
+            const mIdx = Math.max(0, Math.min(11, parseInt(mStr, 10) - 1));
+            return {
+                mtdPrefix: `${ym}-`,
+                mtdLabel: `${QUOTE_MONTH_NAMES[mIdx]} ${yStr}`,
+                fyStartIso,
+                fyEndIso,
+                fyLabel: `FY ${String(fyStartYear).slice(-2)}-${String(fyEndYear).slice(-2)}`
+            };
+        }
+
+        function getStoredQuoteClickLogs() {
+            try {
+                const parsed = JSON.parse(safeGetStorage(QUOTE_CLICK_STORAGE_KEY) || "[]");
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveStoredQuoteClickLogs(logs) {
+            safeSetStorage(QUOTE_CLICK_STORAGE_KEY, JSON.stringify(logs.slice(-2000)));
+        }
+
+        let lastQuoteSheetSyncTs = 0;
+
+        async function syncAdvisorQuoteLogsFromSheet(force = false) {
+            if (!GOOGLE_SHEET_WEBAPP_URL) return;
+            const mobile = String(getAdvisorMobile() || '').replace(/\D/g, '').slice(-10);
+            if (mobile.length !== 10) return;
+
+            const nowTs = Date.now();
+            if (!force && nowTs - lastQuoteSheetSyncTs < 30000) return;
+            lastQuoteSheetSyncTs = nowTs;
+
+            try {
+                const url = `${GOOGLE_SHEET_WEBAPP_URL}?action=getAdvisorQuotes&mobile=${encodeURIComponent(mobile)}`;
+                const res = await fetch(url, { method: 'GET' });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!data || !Array.isArray(data.records)) return;
+
+                const localLogs = getStoredQuoteClickLogs();
+                const seenById = new Map();
+                const seenByComposite = new Set();
+                localLogs.forEach((r, idx) => {
+                    if (r.id) seenById.set(r.id, idx);
+                    seenByComposite.add(`${r.dateIso}|${r.timeStr}|${r.productKey}|${String(r.advisorMobile || '').slice(-10)}`);
+                });
+
+                let changed = false;
+                data.records.forEach(r => {
+                    const pKey = r.productKey || (getQuoteProductMetaByUrl(r.productName || '') || {}).key;
+                    const compKey = `${r.dateIso}|${r.timeStr}|${pKey}|${String(r.advisorMobile || mobile).slice(-10)}`;
+                    if (r.id && seenById.has(r.id)) {
+                        const existing = localLogs[seenById.get(r.id)];
+                        if (r.customerName && !existing.customerName) { existing.customerName = r.customerName; changed = true; }
+                        if (r.combination && !existing.combination) { existing.combination = r.combination; changed = true; }
+                        if (r.sumInsured && !existing.sumInsured) { existing.sumInsured = r.sumInsured; changed = true; }
+                        if (r.premium && !existing.premium) { existing.premium = r.premium; changed = true; }
+                        return;
+                    }
+                    if (pKey && r.dateIso && !seenByComposite.has(compKey)) {
+                        seenByComposite.add(compKey);
+                        localLogs.push({
+                            id: r.id || `sheet_${r.dateIso}_${Math.random().toString(36).slice(2, 6)}`,
+                            productKey: pKey,
+                            productName: r.productName || (QUOTE_PRODUCTS[pKey] ? QUOTE_PRODUCTS[pKey].name : pKey),
+                            customerName: r.customerName || '',
+                            combination: r.combination || '',
+                            sumInsured: r.sumInsured || '',
+                            premium: r.premium || '',
+                            advisorName: r.advisorName || getAdvisorName(),
+                            advisorMobile: String(r.advisorMobile || mobile).slice(-10),
+                            city: r.city || '',
+                            district: r.district || '',
+                            state: r.state || '',
+                            dateIso: r.dateIso,
+                            timeStr: r.timeStr || '',
+                            timestamp: r.timestamp || `${r.dateIso}T00:00:00.000Z`
+                        });
+                        changed = true;
+                    }
+                });
+
+                const added = changed;
+
+                if (added) {
+                    saveStoredQuoteClickLogs(localLogs);
+                    renderQuoteCountsSummary();
+                }
+            } catch (e) {
+                // Offline or doGet not yet deployed: continue seamlessly with phone storage
+            }
+        }
+
+        let activeQuoteEntryId = null;
+        let quoteScrapeTimer = null;
+
+        function recordProductQuoteClick(url) {
+            const product = getQuoteProductMetaByUrl(url);
+            if (!product) {
+                activeQuoteEntryId = null;
+                return;
+            }
+
+            const now = new Date();
+            const dateIso = formatIsoDateLocal(now);
+            const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+            let geo = { city: '', district: '', state: '' };
+            try {
+                const savedGeo = JSON.parse(safeGetStorage("salesBuddyLastGeo") || "{}");
+                if (savedGeo && typeof savedGeo === 'object') geo = savedGeo;
+            } catch (e) {}
+
+            const entry = {
+                id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                productKey: product.key,
+                productName: product.name,
+                customerName: '',
+                combination: '',
+                sumInsured: '',
+                premium: '',
+                advisorName: getAdvisorName(),
+                advisorMobile: getAdvisorMobile(),
+                city: geo.city || '',
+                district: geo.district || '',
+                state: geo.state || '',
+                dateIso: dateIso,
+                timeStr: timeStr,
+                timestamp: now.toISOString()
+            };
+
+            activeQuoteEntryId = entry.id;
+            const logs = getStoredQuoteClickLogs();
+            logs.push(entry);
+            saveStoredQuoteClickLogs(logs);
+            renderQuoteCountsSummary();
+
+            if (GOOGLE_SHEET_WEBAPP_URL) {
+                fetch(GOOGLE_SHEET_WEBAPP_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'logQuoteClick',
+                        ...entry
+                    })
+                }).catch(() => {});
+            }
+        }
+
+        function updateQuoteEntryDetails(entryId, details, syncSheet = true) {
+            if (!entryId || !details) return;
+            const logs = getStoredQuoteClickLogs();
+            const idx = logs.findIndex(item => item && item.id === entryId);
+            if (idx === -1) return;
+
+            const cur = logs[idx];
+            const cleanVal = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+            const nextCustomer = cleanVal(details.customerName);
+            const nextComb = cleanVal(details.combination);
+            const nextSi = cleanVal(details.sumInsured);
+            const nextPrem = cleanVal(details.premium);
+
+            const changed =
+                (nextCustomer && nextCustomer !== (cur.customerName || '')) ||
+                (nextComb && nextComb !== (cur.combination || '')) ||
+                (nextSi && nextSi !== (cur.sumInsured || '')) ||
+                (nextPrem && nextPrem !== (cur.premium || ''));
+
+            if (!changed) return;
+
+            if (nextCustomer) cur.customerName = nextCustomer;
+            if (nextComb) cur.combination = nextComb;
+            if (nextSi) cur.sumInsured = nextSi;
+            if (nextPrem) cur.premium = nextPrem;
+
+            logs[idx] = cur;
+            saveStoredQuoteClickLogs(logs);
+
+            if (syncSheet && GOOGLE_SHEET_WEBAPP_URL) {
+                fetch(GOOGLE_SHEET_WEBAPP_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'updateQuoteDetails',
+                        ...cur
+                    })
+                }).catch(() => {});
+            }
+        }
+
+        function readFieldText(el) {
+            if (!el) return '';
+            const tag = (el.tagName || '').toUpperCase();
+            if (tag === 'SELECT') {
+                const opt = el.options && el.selectedIndex >= 0 ? el.options[el.selectedIndex] : null;
+                const txt = opt ? (opt.text || opt.value || '') : (el.value || '');
+                return /^(select|choose|--)/i.test(txt.trim()) ? '' : txt.trim();
+            }
+            if (tag === 'INPUT' || tag === 'TEXTAREA') {
+                return (el.value || '').trim();
+            }
+            return (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+        }
+
+        function findFieldBySelectorsOrLabel(doc, selectors, labelRegex) {
+            for (const sel of selectors) {
+                try {
+                    const el = doc.querySelector(sel);
+                    const val = readFieldText(el);
+                    if (val) return val;
+                } catch (e) {}
+            }
+            try {
+                const labels = doc.querySelectorAll('label');
+                for (const lbl of labels) {
+                    const txt = (lbl.innerText || lbl.textContent || '').trim();
+                    if (labelRegex.test(txt)) {
+                        const forId = lbl.getAttribute('for');
+                        let target = forId ? doc.getElementById(forId) : null;
+                        if (!target && lbl.parentElement) {
+                            target = lbl.parentElement.querySelector('input, select, textarea');
+                        }
+                        const val = readFieldText(target);
+                        if (val) return val;
+                    }
+                }
+            } catch (e) {}
+            return '';
+        }
+
+        function extractPremiumFromDoc(doc) {
+            const premSelectors = [
+                '#totalPremium', '#finalPremium', '#netPremium', '#grandTotal', '#payablePremium',
+                '#premiumAmount', '#totalPayable', '#quotePremium', '#displayPremium',
+                '[id*="finalPremium" i]', '[id*="totalPremium" i]', '[id*="netPremium" i]', '[id*="premium" i]'
+            ];
+            for (const sel of premSelectors) {
+                try {
+                    const els = doc.querySelectorAll(sel);
+                    for (const el of els) {
+                        const txt = readFieldText(el);
+                        if (txt && /[1-9]/.test(txt) && txt.length <= 40) {
+                            const match = txt.match(/(?:₹|Rs\.?|INR)?\s*[\d,]+(?:\.\d{1,2})?/i);
+                            if (match && /[1-9]/.test(match[0])) return match[0].trim();
+                        }
+                    }
+                } catch (e) {}
+            }
+            return '';
+        }
+
+        function captureQuoteDetailsFromActiveIframe(forceSync = false) {
+            if (!activeQuoteEntryId) return;
+            const frame = document.getElementById('calcFrame');
+            if (!frame || !frame.src || frame.src === 'about:blank') return;
+
+            try {
+                const doc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+                if (!doc) return;
+
+                const customerName = findFieldBySelectorsOrLabel(
+                    doc,
+                    ['#customerName', '#custName', '#proposerName', '#clientName', '#insuredName', 'input[name*="cust" i]', 'input[name*="proposer" i]', 'input[name*="client" i]', 'input[placeholder*="customer" i]', 'input[placeholder*="proposer" i]'],
+                    /customer\s*name|proposer\s*name|client\s*name|applicant\s*name/i
+                );
+
+                const combination = findFieldBySelectorsOrLabel(
+                    doc,
+                    ['#combination', '#familyCombination', '#memberCombination', '#planCombination', '#familyType', '#policyType', '#planType', 'select[name*="comb" i]', 'select[name*="family" i]', 'select[name*="member" i]'],
+                    /combination|family\s*type|family\s*size|members|plan\s*type/i
+                );
+
+                const sumInsured = findFieldBySelectorsOrLabel(
+                    doc,
+                    ['#sumInsured', '#si', '#siSelect', '#baseSI', '#sumInsuredSelect', 'select[name*="sum" i]', 'select[id*="si" i]', 'input[name*="sum" i]'],
+                    /sum\s*insured|base\s*si|coverage\s*amount/i
+                );
+
+                const premium = extractPremiumFromDoc(doc);
+
+                if (customerName || combination || sumInsured || premium) {
+                    updateQuoteEntryDetails(activeQuoteEntryId, {
+                        customerName,
+                        combination,
+                        sumInsured,
+                        premium
+                    }, true);
+                }
+            } catch (e) {
+                // Cross-origin or iframe not ready; postMessage still works
+            }
+        }
+
+        function attachQuoteIframeListeners(doc) {
+            if (!doc || !activeQuoteEntryId || doc.__salesBuddyQuoteHooked) return;
+            doc.__salesBuddyQuoteHooked = true;
+            const scheduleScrape = () => {
+                clearTimeout(quoteScrapeTimer);
+                quoteScrapeTimer = setTimeout(() => captureQuoteDetailsFromActiveIframe(false), 600);
+            };
+            doc.addEventListener('input', scheduleScrape, true);
+            doc.addEventListener('change', scheduleScrape, true);
+            doc.addEventListener('click', scheduleScrape, true);
+        }
+
+        window.addEventListener('message', (event) => {
+            const payload = event && event.data;
+            if (!payload || payload.type !== 'SALES_BUDDY_QUOTE_DATA') return;
+            if (!activeQuoteEntryId) return;
+            updateQuoteEntryDetails(activeQuoteEntryId, {
+                customerName: payload.customerName || '',
+                combination: payload.combination || '',
+                sumInsured: payload.sumInsured || '',
+                premium: payload.premium || ''
+            }, true);
+        });
+
+        function getQuotePeriodDisplayText(period, ctx) {
+            if (period === 'FTD') {
+                const targetIso = selectedQuoteFtdIso || formatIsoDateLocal(new Date());
+                const parts = targetIso.split('-');
+                if (parts.length === 3) {
+                    const mIdx = Math.max(0, Math.min(11, parseInt(parts[1], 10) - 1));
+                    return `FTD (${parts[2]} ${QUOTE_MONTH_NAMES[mIdx]} ${parts[0]})`;
+                }
+                return `FTD (${targetIso})`;
+            }
+            if (period === 'MTD') return `MTD (${ctx.mtdLabel})`;
+            return `YTD (${ctx.fyLabel})`;
+        }
+
+        function filterQuoteClickLogs(productKey = 'ALL', period = 'FTD') {
+            const logs = getStoredQuoteClickLogs();
+            const now = new Date();
+            const targetFtdIso = selectedQuoteFtdIso || formatIsoDateLocal(now);
+            const ctx = getIndianFYContext(now);
+            return logs.filter(item => {
+                if (!item || !item.dateIso) return false;
+                if (productKey !== 'ALL' && item.productKey !== productKey) return false;
+                if (period === 'FTD') {
+                    return String(item.dateIso) === targetFtdIso;
+                }
+                if (period === 'MTD') {
+                    return String(item.dateIso).startsWith(ctx.mtdPrefix);
+                }
+                return String(item.dateIso) >= ctx.fyStartIso && String(item.dateIso) <= ctx.fyEndIso;
+            }).sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')));
+        }
+
+        function renderQuoteCountsSummary() {
+            populateQuotePeriodSelectors();
+            const keys = ['super_health', 'health_alpha', 'super_top_up', 'ALL'];
+            keys.forEach(key => {
+                const ftdEl = document.getElementById(`ftdCount_${key}`);
+                const mtdEl = document.getElementById(`mtdCount_${key}`);
+                const ytdEl = document.getElementById(`ytdCount_${key}`);
+                if (ftdEl) ftdEl.textContent = filterQuoteClickLogs(key, 'FTD').length;
+                if (mtdEl) mtdEl.textContent = filterQuoteClickLogs(key, 'MTD').length;
+                if (ytdEl) ytdEl.textContent = filterQuoteClickLogs(key, 'YTD').length;
+            });
+        }
+
+        function openQuoteReportModal(productKey = 'ALL', period = 'MTD') {
+            activeQuoteModalState.productKey = productKey;
+            activeQuoteModalState.period = period;
+            renderQuoteReportModalContent();
+            const modal = document.getElementById('quoteReportModal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeQuoteReportModal() {
+            const modal = document.getElementById('quoteReportModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function switchQuoteModalPeriod(period) {
+            activeQuoteModalState.period = period;
+            renderQuoteReportModalContent();
+        }
+
+        function escapeHtmlQuote(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderQuoteReportModalContent() {
+            const { productKey, period } = activeQuoteModalState;
+            const ctx = getIndianFYContext(new Date());
+            const records = filterQuoteClickLogs(productKey, period);
+            activeQuoteModalState.records = records;
+
+            const productTitle = productKey === 'ALL'
+                ? 'All Products'
+                : (QUOTE_PRODUCTS[productKey] ? QUOTE_PRODUCTS[productKey].name : productKey);
+            const periodText = getQuotePeriodDisplayText(period, ctx);
+
+            const titleEl = document.getElementById('quoteReportTitle');
+            const subEl = document.getElementById('quoteReportSubtitle');
+            const badgeEl = document.getElementById('quoteReportCountBadge');
+            const listEl = document.getElementById('quoteReportList');
+            const ftdTab = document.getElementById('quoteModalTabFTD');
+            const mtdTab = document.getElementById('quoteModalTabMTD');
+            const ytdTab = document.getElementById('quoteModalTabYTD');
+
+            if (titleEl) titleEl.textContent = `${productTitle} — ${period} Report`;
+            if (subEl) subEl.textContent = periodText;
+            if (badgeEl) badgeEl.textContent = `${records.length} ${records.length === 1 ? 'Quote' : 'Quotes'}`;
+
+            const activeCls = 'px-3 py-1 rounded-md text-11px font-bold bg-sbiPurple text-white transition-colors';
+            const inactiveCls = 'px-3 py-1 rounded-md text-11px font-bold text-gray-500 hover:text-sbiDark transition-colors';
+            if (ftdTab) ftdTab.className = period === 'FTD' ? activeCls : inactiveCls;
+            if (mtdTab) mtdTab.className = period === 'MTD' ? activeCls : inactiveCls;
+            if (ytdTab) ytdTab.className = period === 'YTD' ? activeCls : inactiveCls;
+
+            if (!listEl) return;
+
+            if (records.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-6 px-4 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                        <p class="text-xs font-semibold text-gray-500">No records found for ${escapeHtmlQuote(periodText)}.</p>
+                    </div>`;
+                return;
+            }
+
+            listEl.innerHTML = records.map((rec, idx) => {
+                const loc = [rec.city, rec.district, rec.state].filter(v => v && v !== 'Unknown').join(', ');
+                return `
+                    <div class="bg-gray-50 rounded-xl p-3 border border-gray-100 space-y-1.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                                <span class="text-10px font-bold text-white bg-sbiPurple px-1.5 py-0.5 rounded">#${idx + 1}</span>
+                                <span class="text-xs font-bold text-sbiDark">${escapeHtmlQuote(rec.productName)}</span>
+                            </div>
+                            <div class="text-right flex-shrink-0">
+                                <div class="text-11px font-bold text-sbiDark">${escapeHtmlQuote(rec.dateIso)}</div>
+                                <div class="text-10px text-gray-400">${escapeHtmlQuote(rec.timeStr || '')}</div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5 bg-white rounded-lg p-2 border border-gray-100 text-11px">
+                            <div><span class="text-gray-400 text-10px block">Customer</span><span class="font-semibold text-sbiDark">${escapeHtmlQuote(rec.customerName || '-')}</span></div>
+                            <div><span class="text-gray-400 text-10px block">Combination</span><span class="font-semibold text-sbiDark">${escapeHtmlQuote(rec.combination || '-')}</span></div>
+                            <div><span class="text-gray-400 text-10px block">Sum Insured</span><span class="font-semibold text-sbiDark">${escapeHtmlQuote(rec.sumInsured || '-')}</span></div>
+                            <div><span class="text-gray-400 text-10px block">Premium</span><span class="font-bold text-sbiPurple">${escapeHtmlQuote(rec.premium || '-')}</span></div>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 text-10px text-gray-500">
+                            <span><i class="fas fa-user text-gray-400 mr-1"></i>${escapeHtmlQuote(rec.advisorName || 'Advisor')}${rec.advisorMobile ? ' • ' + escapeHtmlQuote(rec.advisorMobile) : ''}</span>
+                            ${loc ? `<span class="truncate"><i class="fas fa-map-marker-alt mr-1"></i>${escapeHtmlQuote(loc)}</span>` : ''}
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function downloadQuoteReportCSV() {
+            const { productKey, period, records } = activeQuoteModalState;
+            if (!records || records.length === 0) {
+                showToast('No quote records available to download for this period.');
+                return;
+            }
+            const ctx = getIndianFYContext(new Date());
+            const periodText = getQuotePeriodDisplayText(period, ctx);
+            const csvEscape = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+
+            const headers = ['Sl No', 'Date', 'Time', 'Product', 'Customer Name', 'Combination', 'Sum Insured', 'Premium', 'Advisor Name', 'Mobile Number', 'City', 'District', 'State', 'Period'];
+            const rows = records.map((r, i) => [
+                i + 1,
+                r.dateIso || '',
+                r.timeStr || '',
+                r.productName || '',
+                r.customerName || '',
+                r.combination || '',
+                r.sumInsured || '',
+                r.premium || '',
+                r.advisorName || '',
+                r.advisorMobile ? `'${r.advisorMobile}` : '',
+                r.city || '',
+                r.district || '',
+                r.state || '',
+                periodText
+            ].map(csvEscape).join(','));
+
+            const csvContent = '\uFEFF' + [headers.map(csvEscape).join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const safeProd = productKey === 'ALL' ? 'All_Products' : productKey;
+            a.href = url;
+            a.download = `SBI_General_Quotes_${safeProd}_${period}_${formatIsoDateLocal()}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('Excel (CSV) quote report downloaded.');
+        }
+
+        function downloadQuoteReportPDF() {
+            const { productKey, period, records } = activeQuoteModalState;
+            if (!records || records.length === 0) {
+                showToast('No quote records available to download for this period.');
+                return;
+            }
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                showToast('PDF generator still loading. Please try again.');
+                return;
+            }
+            const ctx = getIndianFYContext(new Date());
+            const periodText = getQuotePeriodDisplayText(period, ctx);
+            const productTitle = productKey === 'ALL'
+                ? 'All Products'
+                : (QUOTE_PRODUCTS[productKey] ? QUOTE_PRODUCTS[productKey].name : productKey);
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+            doc.setFillColor(128, 28, 125);
+            doc.rect(0, 0, 297, 24, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(13.5);
+            doc.setFont('helvetica', 'bold');
+            doc.text('SBI General Sales Buddy — Quote Activity Report', 14, 11);
+            doc.setFontSize(9.5);
+            doc.setFont('helvetica', 'normal');
+            doc.text(`Product: ${productTitle}  |  Period: ${periodText}  |  Total Quotes: ${records.length}`, 14, 18);
+
+            const tableRows = records.map((r, i) => [
+                String(i + 1),
+                `${r.dateIso || ''} ${r.timeStr || ''}`.trim(),
+                r.productName || '',
+                r.customerName || '-',
+                r.combination || '-',
+                r.sumInsured || '-',
+                r.premium || '-',
+                r.advisorName || '',
+                r.advisorMobile || ''
+            ]);
+
+            doc.autoTable({
+                startY: 30,
+                head: [['#', 'Date & Time', 'Product', 'Customer Name', 'Combination', 'Sum Insured', 'Premium', 'Advisor', 'Mobile']],
+                body: tableRows,
+                styles: { fontSize: 8, cellPadding: 2.2 },
+                headStyles: { fillColor: [128, 28, 125], textColor: [255, 255, 255], fontStyle: 'bold' },
+                alternateRowStyles: { fillColor: [248, 246, 250] }
+            });
+
+            const safeProd = productKey === 'ALL' ? 'All_Products' : productKey;
+            doc.save(`SBI_General_Quotes_${safeProd}_${period}_${formatIsoDateLocal()}.pdf`);
+            showToast('PDF quote report downloaded.');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeQuoteReportModal();
+            }
+        });
 
         // --- #35: INSTALL SALES BUDDY AS NATIVE APP (PWA MANIFEST + ADD TO HOME SCREEN PROMPT) ---
         let deferredPwaPrompt = null;
@@ -1229,6 +2070,10 @@
                 }
                 refreshRepositoryBanner();
             }
+            if (viewId === 'quotePageView') {
+                renderQuoteCountsSummary();
+                syncAdvisorQuoteLogsFromSheet();
+            }
 
             document.querySelectorAll('.app-view').forEach(view => view.classList.add('hidden'));
             const targetEl = document.getElementById(viewId);
@@ -1245,7 +2090,9 @@
 
             activeViewId = viewId;
             
-            if(viewId !== 'calculatorView') { 
+            if(viewId !== 'calculatorView') {
+                captureQuoteDetailsFromActiveIframe(true);
+                activeQuoteEntryId = null;
                 document.getElementById('calcFrame').src = 'about:blank'; 
                 document.body.classList.remove('overflow-hidden');
             }
@@ -1253,6 +2100,9 @@
         }
 
         function openCalculator(url, backTarget = 'homeView') {
+            if (backTarget === 'quotePageView') {
+                recordProductQuoteClick(url);
+            }
             currentCalcBackTarget = backTarget;
             document.getElementById('calcBackBtnText').innerText = backTarget === 'quotePageView' ? 'Products' : 'Dashboard';
             const advisorName = getAdvisorName();
@@ -1289,6 +2139,7 @@
             try {
                 const doc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
                 if (doc) {
+                    attachQuoteIframeListeners(doc);
                     const advisorInputs = doc.querySelectorAll('#advisorName, #agentName, #userName, #preparedBy, input[name="advisorName"], input[name="agentName"]');
                     advisorInputs.forEach(inp => {
                         if (!inp.value) inp.value = advisorName;
