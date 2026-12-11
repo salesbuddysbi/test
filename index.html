@@ -1151,6 +1151,7 @@
         }
 
         let activeQuoteEntryId = null;
+        let activePendingQuote = null;
         let quoteScrapeTimer = null;
         let quotePollInterval = null;
 
@@ -1248,10 +1249,12 @@
             return str;
         }
 
+        // Prepare a pending quote session on product open — DO NOT count or save until a real Premium is calculated
         function recordProductQuoteClick(url) {
             const product = getQuoteProductMetaByUrl(url);
             if (!product) {
                 activeQuoteEntryId = null;
+                activePendingQuote = null;
                 return;
             }
 
@@ -1264,7 +1267,7 @@
                 if (savedGeo && typeof savedGeo === 'object') geo = savedGeo;
             } catch (e) {}
 
-            const entry = {
+            activePendingQuote = {
                 id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
                 productKey: product.key,
                 productName: product.name,
@@ -1279,41 +1282,62 @@
                 state: geo.state || '',
                 dateIso: dateIso,
                 timeStr: timeStr,
-                timestamp: now.toISOString()
+                timestamp: now.toISOString(),
+                persisted: false
             };
-
-            activeQuoteEntryId = entry.id;
-            const logs = getStoredQuoteClickLogs();
-            logs.push(entry);
-            saveStoredQuoteClickLogs(logs);
-            renderQuoteCountsSummary();
-
-            if (GOOGLE_SHEET_WEBAPP_URL) {
-                fetch(GOOGLE_SHEET_WEBAPP_URL, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        action: 'logQuoteClick',
-                        ...entry
-                    })
-                }).catch(() => {});
-            }
+            activeQuoteEntryId = activePendingQuote.id;
         }
 
         function updateQuoteEntryDetails(entryId, details, syncSheet = true) {
             if (!entryId || !details) return;
-            const logs = getStoredQuoteClickLogs();
-            const idx = logs.findIndex(item => item && item.id === entryId);
-            if (idx === -1) return;
-
-            const cur = logs[idx];
             const cleanVal = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
             const nextCustomer = cleanVal(details.customerName);
             const nextComb = normalizeFamilyCombination(cleanVal(details.combination));
             const nextSi = normalizeSumInsured(cleanVal(details.sumInsured));
             const nextPrem = cleanVal(details.premium);
 
+            // If quote is still pending (not yet persisted), keep updating draft in memory and ONLY commit once a real Premium exists
+            if (activePendingQuote && activePendingQuote.id === entryId && !activePendingQuote.persisted) {
+                if (nextCustomer) activePendingQuote.customerName = nextCustomer;
+                if (nextComb) activePendingQuote.combination = nextComb;
+                if (nextSi) activePendingQuote.sumInsured = nextSi;
+                if (nextPrem) activePendingQuote.premium = nextPrem;
+
+                // Strictly require a calculated Premium before counting or saving to Phone / Google Sheet
+                if (!activePendingQuote.premium) return;
+
+                const now = new Date();
+                activePendingQuote.dateIso = formatIsoDateLocal(now);
+                activePendingQuote.timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+                activePendingQuote.timestamp = now.toISOString();
+                activePendingQuote.persisted = true;
+
+                const { persisted, ...entryToSave } = activePendingQuote;
+                const logs = getStoredQuoteClickLogs();
+                logs.push(entryToSave);
+                saveStoredQuoteClickLogs(logs);
+                renderQuoteCountsSummary();
+
+                if (syncSheet && GOOGLE_SHEET_WEBAPP_URL) {
+                    fetch(GOOGLE_SHEET_WEBAPP_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'logQuoteClick',
+                            ...entryToSave
+                        })
+                    }).catch(() => {});
+                }
+                return;
+            }
+
+            // Already persisted proper quote: update details in place without creating duplicates
+            const logs = getStoredQuoteClickLogs();
+            const idx = logs.findIndex(item => item && item.id === entryId);
+            if (idx === -1) return;
+
+            const cur = logs[idx];
             const changed =
                 (nextCustomer && nextCustomer !== (cur.customerName || '')) ||
                 (nextComb && nextComb !== (cur.combination || '')) ||
@@ -1329,6 +1353,7 @@
 
             logs[idx] = cur;
             saveStoredQuoteClickLogs(logs);
+            renderQuoteCountsSummary();
 
             if (syncSheet && GOOGLE_SHEET_WEBAPP_URL) {
                 fetch(GOOGLE_SHEET_WEBAPP_URL, {
@@ -1621,6 +1646,7 @@
             const ctx = getIndianFYContext(now);
             return logs.filter(item => {
                 if (!item || !item.dateIso) return false;
+                if (!item.premium || !String(item.premium).trim()) return false;
                 if (productKey !== 'ALL' && item.productKey !== productKey) return false;
                 if (period === 'FTD') {
                     return String(item.dateIso) === targetFtdIso;
@@ -2319,6 +2345,7 @@
                 stopQuotePolling();
                 captureQuoteDetailsFromActiveIframe(true);
                 activeQuoteEntryId = null;
+                activePendingQuote = null;
                 document.getElementById('calcFrame').src = 'about:blank'; 
                 document.body.classList.remove('overflow-hidden');
             }
