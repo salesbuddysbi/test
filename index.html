@@ -1152,6 +1152,101 @@
 
         let activeQuoteEntryId = null;
         let quoteScrapeTimer = null;
+        let quotePollInterval = null;
+
+        function formatCleanNumber(n) {
+            return Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(2)));
+        }
+
+        // Standardize Sum Insured strictly to "5 Lac", "10 Lac", "7.5 Lac", "1 Cr" format
+        function normalizeSumInsured(raw) {
+            if (!raw) return '';
+            const str = String(raw).replace(/₹|Rs\.?|INR/gi, '').replace(/\s+/g, ' ').trim();
+            if (!str) return '';
+
+            // Already in Crore
+            const crMatch = str.match(/([\d.]+)\s*(?:cr|crore|crores)\b/i);
+            if (crMatch) {
+                const val = parseFloat(crMatch[1]);
+                if (!isNaN(val) && val > 0) return `${formatCleanNumber(val)} Cr`;
+            }
+
+            // Already in Lac / Lakh / L
+            const lacMatch = str.match(/([\d.]+)\s*(?:lac|lacs|lakh|lakhs|l)\b/i);
+            if (lacMatch) {
+                const val = parseFloat(lacMatch[1]);
+                if (!isNaN(val) && val > 0) {
+                    return val >= 100 ? `${formatCleanNumber(val / 100)} Cr` : `${formatCleanNumber(val)} Lac`;
+                }
+            }
+
+            // Pure numeric value (e.g., 10,00,000 or 500000)
+            const digitsOnly = str.replace(/,/g, '').match(/\b(\d+(?:\.\d+)?)\b/);
+            if (digitsOnly) {
+                const num = parseFloat(digitsOnly[1]);
+                if (!isNaN(num) && num > 0) {
+                    if (num >= 10000000) return `${formatCleanNumber(num / 10000000)} Cr`;
+                    if (num >= 100000) return `${formatCleanNumber(num / 100000)} Lac`;
+                    if (num >= 1 && num <= 99) return `${formatCleanNumber(num)} Lac`;
+                }
+            }
+            return str;
+        }
+
+        // Standardize Family Combination strictly to member-count format: "1A", "2A", "2A + 1C", "1A + 2C", etc.
+        function normalizeFamilyCombination(raw, doc = null) {
+            const str = String(raw || '').replace(/\s+/g, ' ').trim();
+
+            // Check explicit A + C pattern (e.g., "2A + 1C", "2 Adults 1 Child", "2A1C", "1A+0C")
+            const acMatch = str.match(/(\d+)\s*A(?:dult)?s?\s*(?:\+|&|,|\s)*\s*(\d+)\s*C(?:hild|hildren|id)?s?/i);
+            if (acMatch) {
+                const a = parseInt(acMatch[1], 10);
+                const c = parseInt(acMatch[2], 10);
+                if (a > 0) return c > 0 ? `${a}A + ${c}C` : `${a}A`;
+            }
+
+            // Check explicit A only (e.g., "1A", "2 Adults")
+            const aOnlyMatch = str.match(/\b(\d+)\s*A(?:dult)?s?\b/i);
+            if (aOnlyMatch) {
+                const a = parseInt(aOnlyMatch[1], 10);
+                if (a > 0) return `${a}A`;
+            }
+
+            // Try reading separate Adult / Child inputs from iframe DOM if available
+            if (doc) {
+                try {
+                    const adultVal = findFieldBySelectorsOrLabel(
+                        doc,
+                        ['#adults', '#adultCount', '#numAdults', '#noOfAdults', 'select[name*="adult" i]', 'input[name*="adult" i]'],
+                        /no\.?\s*of\s*adult|adults/i
+                    );
+                    const childVal = findFieldBySelectorsOrLabel(
+                        doc,
+                        ['#children', '#childCount', '#numChildren', '#noOfChildren', '#kids', 'select[name*="child" i]', 'input[name*="child" i]'],
+                        /no\.?\s*of\s*child|children|kids/i
+                    );
+                    const aNum = parseInt(String(adultVal || '').replace(/\D/g, ''), 10);
+                    const cNum = parseInt(String(childVal || '').replace(/\D/g, ''), 10) || 0;
+                    if (!isNaN(aNum) && aNum > 0) {
+                        return cNum > 0 ? `${aNum}A + ${cNum}C` : `${aNum}A`;
+                    }
+                } catch (e) {}
+            }
+
+            // Map common text labels to standard member combinations
+            const lower = str.toLowerCase();
+            if (!lower) return '';
+            if (/^individual$|^self$|^self\s*only$|^single$/.test(lower)) return '1A';
+            if (/self\s*(?:\+|&|and)\s*spouse|^couple$/.test(lower)) return '2A';
+            if (/self\s*(?:\+|&|and)\s*1\s*kid|self\s*(?:\+|&|and)\s*1\s*child/.test(lower)) return '1A + 1C';
+            if (/self\s*(?:\+|&|and)\s*2\s*kid|self\s*(?:\+|&|and)\s*2\s*child/.test(lower)) return '1A + 2C';
+            if (/self\s*(?:\+|&|and)\s*spouse\s*(?:\+|&|and)\s*(\d+)/.test(lower)) {
+                const m = lower.match(/self\s*(?:\+|&|and)\s*spouse\s*(?:\+|&|and)\s*(\d+)/);
+                if (m && parseInt(m[1], 10) > 0) return `2A + ${parseInt(m[1], 10)}C`;
+            }
+
+            return str;
+        }
 
         function recordProductQuoteClick(url) {
             const product = getQuoteProductMetaByUrl(url);
@@ -1215,8 +1310,8 @@
             const cur = logs[idx];
             const cleanVal = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
             const nextCustomer = cleanVal(details.customerName);
-            const nextComb = cleanVal(details.combination);
-            const nextSi = cleanVal(details.sumInsured);
+            const nextComb = normalizeFamilyCombination(cleanVal(details.combination));
+            const nextSi = normalizeSumInsured(cleanVal(details.sumInsured));
             const nextPrem = cleanVal(details.premium);
 
             const changed =
@@ -1288,7 +1383,114 @@
             return '';
         }
 
-        function extractPremiumFromDoc(doc) {
+        // Capture ALL visible premiums (1 Yr, 2 Yr, 3 Yr, 4 Yr, 5 Yr) across cards, tables, or single-total blocks
+        function extractAllPremiumsFromDoc(doc) {
+            const tenureMap = {};
+            const formatAmt = (rawNum) => {
+                const n = parseFloat(String(rawNum).replace(/,/g, ''));
+                if (isNaN(n) || n < 100 || n > 5000000) return '';
+                return '₹' + Math.round(n).toLocaleString('en-IN');
+            };
+
+            const isVisible = (el) => {
+                if (!el) return false;
+                try {
+                    const style = doc.defaultView ? doc.defaultView.getComputedStyle(el) : null;
+                    if (style && (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0')) return false;
+                } catch (e) {}
+                return true;
+            };
+
+            // Pass 1: Direct tenure-specific IDs (e.g., #prem1yr, #premium3Year, #total5Yr, etc.)
+            for (let yr = 1; yr <= 5; yr++) {
+                const idSelectors = [
+                    `#prem${yr}`, `#prem${yr}yr`, `#prem${yr}y`, `#premium${yr}`, `#premium${yr}yr`, `#premium${yr}year`,
+                    `#total${yr}yr`, `#total${yr}year`, `#yr${yr}Premium`, `#year${yr}Premium`,
+                    `[id*="${yr}yr" i]`, `[id*="${yr}year" i]`, `[id*="yr${yr}" i]`, `[id*="year${yr}" i]`
+                ];
+                for (const sel of idSelectors) {
+                    try {
+                        const els = doc.querySelectorAll(sel);
+                        for (const el of els) {
+                            if (!isVisible(el)) continue;
+                            const txt = readFieldText(el);
+                            const m = txt.match(/(?:₹|Rs\.?|INR)?\s*([\d,]{3,10}(?:\.\d{1,2})?)/i);
+                            if (m) {
+                                const amt = formatAmt(m[1]);
+                                if (amt && !tenureMap[yr]) tenureMap[yr] = amt;
+                            }
+                        }
+                    } catch (e) {}
+                }
+            }
+
+            // Pass 2: Scan compact visible blocks/rows/cards containing "1 Yr / 2 Year / 3 Year / 5 Year" + currency amount
+            try {
+                const candidates = doc.querySelectorAll('tr, li, div, section, article, button, p, td');
+                for (const el of candidates) {
+                    if (!isVisible(el)) continue;
+                    const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+                    if (!txt || txt.length > 180) continue;
+                    if (!/(?:₹|Rs\.?|INR)/i.test(txt)) continue;
+
+                    const tenureMatch = txt.match(/\b([1-5])\s*(?:yr|yrs|year|years)\b/i);
+                    if (tenureMatch) {
+                        const yr = parseInt(tenureMatch[1], 10);
+                        // Pick the last currency amount in the block (usually final payable / total after GST)
+                        const amounts = [...txt.matchAll(/(?:₹|Rs\.?|INR)\s*([\d,]{3,10}(?:\.\d{1,2})?)/gi)];
+                        if (amounts.length > 0) {
+                            const amt = formatAmt(amounts[amounts.length - 1][1]);
+                            if (amt) tenureMap[yr] = amt;
+                        }
+                    }
+                }
+            } catch (e) {}
+
+            // Pass 3: Check multi-column tables where header row has "1 Year", "2 Year", "3 Year", "5 Year"
+            try {
+                const tables = doc.querySelectorAll('table');
+                for (const tbl of tables) {
+                    if (!isVisible(tbl)) continue;
+                    const rows = tbl.querySelectorAll('tr');
+                    if (rows.length < 2) continue;
+                    const headerCells = Array.from(rows[0].querySelectorAll('th, td')).map(c => (c.innerText || '').trim());
+                    const colTenure = {};
+                    headerCells.forEach((h, idx) => {
+                        const m = h.match(/\b([1-5])\s*(?:yr|yrs|year|years)\b/i);
+                        if (m) colTenure[idx] = parseInt(m[1], 10);
+                    });
+                    if (Object.keys(colTenure).length > 0) {
+                        // Look from bottom row up for the Total / Final / Payable row
+                        for (let rIdx = rows.length - 1; rIdx >= 1; rIdx--) {
+                            const cells = Array.from(rows[rIdx].querySelectorAll('th, td'));
+                            const rowText = (rows[rIdx].innerText || '').toLowerCase();
+                            const isTotalRow = /total|final|payable|gross|net|premium/.test(rowText) || rIdx === rows.length - 1;
+                            if (!isTotalRow) continue;
+                            let foundInRow = false;
+                            Object.keys(colTenure).forEach(cIdx => {
+                                const cell = cells[parseInt(cIdx, 10)];
+                                if (!cell) return;
+                                const m = (cell.innerText || '').match(/(?:₹|Rs\.?|INR)?\s*([\d,]{3,10}(?:\.\d{1,2})?)/i);
+                                if (m) {
+                                    const amt = formatAmt(m[1]);
+                                    if (amt) {
+                                        tenureMap[colTenure[cIdx]] = amt;
+                                        foundInRow = true;
+                                    }
+                                }
+                            });
+                            if (foundInRow) break;
+                        }
+                    }
+                }
+            } catch (e) {}
+
+            const foundYears = Object.keys(tenureMap).map(Number).sort((a, b) => a - b);
+            if (foundYears.length > 0) {
+                return foundYears.map(yr => `${yr} Yr: ${tenureMap[yr]}`).join(' | ');
+            }
+
+            // Pass 4: Fallback to single total/final premium element
             const premSelectors = [
                 '#totalPremium', '#finalPremium', '#netPremium', '#grandTotal', '#payablePremium',
                 '#premiumAmount', '#totalPayable', '#quotePremium', '#displayPremium',
@@ -1298,10 +1500,14 @@
                 try {
                     const els = doc.querySelectorAll(sel);
                     for (const el of els) {
+                        if (!isVisible(el)) continue;
                         const txt = readFieldText(el);
-                        if (txt && /[1-9]/.test(txt) && txt.length <= 40) {
-                            const match = txt.match(/(?:₹|Rs\.?|INR)?\s*[\d,]+(?:\.\d{1,2})?/i);
-                            if (match && /[1-9]/.test(match[0])) return match[0].trim();
+                        if (txt && /[1-9]/.test(txt) && txt.length <= 45) {
+                            const m = txt.match(/(?:₹|Rs\.?|INR)?\s*([\d,]{3,10}(?:\.\d{1,2})?)/i);
+                            if (m) {
+                                const amt = formatAmt(m[1]);
+                                if (amt) return amt;
+                            }
                         }
                     }
                 } catch (e) {}
@@ -1324,19 +1530,21 @@
                     /customer\s*name|proposer\s*name|client\s*name|applicant\s*name/i
                 );
 
-                const combination = findFieldBySelectorsOrLabel(
+                const rawCombination = findFieldBySelectorsOrLabel(
                     doc,
                     ['#combination', '#familyCombination', '#memberCombination', '#planCombination', '#familyType', '#policyType', '#planType', 'select[name*="comb" i]', 'select[name*="family" i]', 'select[name*="member" i]'],
                     /combination|family\s*type|family\s*size|members|plan\s*type/i
                 );
+                const combination = normalizeFamilyCombination(rawCombination, doc);
 
-                const sumInsured = findFieldBySelectorsOrLabel(
+                const rawSi = findFieldBySelectorsOrLabel(
                     doc,
                     ['#sumInsured', '#si', '#siSelect', '#baseSI', '#sumInsuredSelect', 'select[name*="sum" i]', 'select[id*="si" i]', 'input[name*="sum" i]'],
                     /sum\s*insured|base\s*si|coverage\s*amount/i
                 );
+                const sumInsured = normalizeSumInsured(rawSi);
 
-                const premium = extractPremiumFromDoc(doc);
+                const premium = extractAllPremiumsFromDoc(doc);
 
                 if (customerName || combination || sumInsured || premium) {
                     updateQuoteEntryDetails(activeQuoteEntryId, {
@@ -1351,16 +1559,33 @@
             }
         }
 
+        function stopQuotePolling() {
+            if (quotePollInterval) {
+                clearInterval(quotePollInterval);
+                quotePollInterval = null;
+            }
+        }
+
         function attachQuoteIframeListeners(doc) {
-            if (!doc || !activeQuoteEntryId || doc.__salesBuddyQuoteHooked) return;
-            doc.__salesBuddyQuoteHooked = true;
-            const scheduleScrape = () => {
-                clearTimeout(quoteScrapeTimer);
-                quoteScrapeTimer = setTimeout(() => captureQuoteDetailsFromActiveIframe(false), 600);
-            };
-            doc.addEventListener('input', scheduleScrape, true);
-            doc.addEventListener('change', scheduleScrape, true);
-            doc.addEventListener('click', scheduleScrape, true);
+            if (!doc || !activeQuoteEntryId) return;
+            if (!doc.__salesBuddyQuoteHooked) {
+                doc.__salesBuddyQuoteHooked = true;
+                const scheduleScrape = () => {
+                    clearTimeout(quoteScrapeTimer);
+                    quoteScrapeTimer = setTimeout(() => captureQuoteDetailsFromActiveIframe(false), 500);
+                };
+                doc.addEventListener('input', scheduleScrape, true);
+                doc.addEventListener('change', scheduleScrape, true);
+                doc.addEventListener('click', scheduleScrape, true);
+            }
+            stopQuotePolling();
+            quotePollInterval = setInterval(() => {
+                if (activeViewId === 'calculatorView' && activeQuoteEntryId) {
+                    captureQuoteDetailsFromActiveIframe(false);
+                } else {
+                    stopQuotePolling();
+                }
+            }, 1500);
         }
 
         window.addEventListener('message', (event) => {
@@ -1487,6 +1712,8 @@
 
             listEl.innerHTML = records.map((rec, idx) => {
                 const loc = [rec.city, rec.district, rec.state].filter(v => v && v !== 'Unknown').join(', ');
+                const normComb = normalizeFamilyCombination(rec.combination) || '-';
+                const normSi = normalizeSumInsured(rec.sumInsured) || '-';
                 return `
                     <div class="bg-gray-50 rounded-xl p-3 border border-gray-100 space-y-1.5">
                         <div class="flex items-start justify-between gap-2">
@@ -1501,12 +1728,12 @@
                         </div>
                         <div class="grid grid-cols-2 gap-1.5 bg-white rounded-lg p-2 border border-gray-100 text-11px">
                             <div><span class="text-gray-400 text-10px block">Customer</span><span class="font-semibold text-sbiDark">${escapeHtmlQuote(rec.customerName || '-')}</span></div>
-                            <div><span class="text-gray-400 text-10px block">Combination</span><span class="font-semibold text-sbiDark">${escapeHtmlQuote(rec.combination || '-')}</span></div>
-                            <div><span class="text-gray-400 text-10px block">Sum Insured</span><span class="font-semibold text-sbiDark">${escapeHtmlQuote(rec.sumInsured || '-')}</span></div>
-                            <div><span class="text-gray-400 text-10px block">Premium</span><span class="font-bold text-sbiPurple">${escapeHtmlQuote(rec.premium || '-')}</span></div>
+                            <div><span class="text-gray-400 text-10px block">Combination</span><span class="font-semibold text-sbiDark">${escapeHtmlQuote(normComb)}</span></div>
+                            <div><span class="text-gray-400 text-10px block">Sum Insured</span><span class="font-semibold text-sbiDark">${escapeHtmlQuote(normSi)}</span></div>
+                            <div><span class="text-gray-400 text-10px block">Premium</span><span class="font-bold text-sbiPurple break-words">${escapeHtmlQuote(rec.premium || '-')}</span></div>
                         </div>
                         <div class="flex items-center justify-between gap-2 text-10px text-gray-500">
-                            <span><i class="fas fa-user text-gray-400 mr-1"></i>${escapeHtmlQuote(rec.advisorName || 'Advisor')}${rec.advisorMobile ? ' • ' + escapeHtmlQuote(rec.advisorMobile) : ''}</span>
+                            <span><i class="fas fa-user text-gray-400 mr-1"></i>${escapeHtmlQuote(rec.advisorName || 'Advisor')}</span>
                             ${loc ? `<span class="truncate"><i class="fas fa-map-marker-alt mr-1"></i>${escapeHtmlQuote(loc)}</span>` : ''}
                         </div>
                     </div>`;
@@ -1523,18 +1750,17 @@
             const periodText = getQuotePeriodDisplayText(period, ctx);
             const csvEscape = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
 
-            const headers = ['Sl No', 'Date', 'Time', 'Product', 'Customer Name', 'Combination', 'Sum Insured', 'Premium', 'Advisor Name', 'Mobile Number', 'City', 'District', 'State', 'Period'];
+            const headers = ['Sl No', 'Date', 'Time', 'Product', 'Customer Name', 'Combination', 'Sum Insured', 'Premium', 'Advisor Name', 'City', 'District', 'State', 'Period'];
             const rows = records.map((r, i) => [
                 i + 1,
                 r.dateIso || '',
                 r.timeStr || '',
                 r.productName || '',
                 r.customerName || '',
-                r.combination || '',
-                r.sumInsured || '',
+                normalizeFamilyCombination(r.combination),
+                normalizeSumInsured(r.sumInsured),
                 r.premium || '',
                 r.advisorName || '',
-                r.advisorMobile ? `'${r.advisorMobile}` : '',
                 r.city || '',
                 r.district || '',
                 r.state || '',
@@ -1589,16 +1815,15 @@
                 `${r.dateIso || ''} ${r.timeStr || ''}`.trim(),
                 r.productName || '',
                 r.customerName || '-',
-                r.combination || '-',
-                r.sumInsured || '-',
-                r.premium || '-',
-                r.advisorName || '',
-                r.advisorMobile || ''
+                normalizeFamilyCombination(r.combination) || '-',
+                normalizeSumInsured(r.sumInsured) || '-',
+                String(r.premium || '-').replace(/₹/g, 'Rs. '),
+                r.advisorName || ''
             ]);
 
             doc.autoTable({
                 startY: 30,
-                head: [['#', 'Date & Time', 'Product', 'Customer Name', 'Combination', 'Sum Insured', 'Premium', 'Advisor', 'Mobile']],
+                head: [['#', 'Date & Time', 'Product', 'Customer Name', 'Combination', 'Sum Insured', 'Premium', 'Advisor']],
                 body: tableRows,
                 styles: { fontSize: 8, cellPadding: 2.2 },
                 headStyles: { fillColor: [128, 28, 125], textColor: [255, 255, 255], fontStyle: 'bold' },
@@ -2091,6 +2316,7 @@
             activeViewId = viewId;
             
             if(viewId !== 'calculatorView') {
+                stopQuotePolling();
                 captureQuoteDetailsFromActiveIframe(true);
                 activeQuoteEntryId = null;
                 document.getElementById('calcFrame').src = 'about:blank'; 
