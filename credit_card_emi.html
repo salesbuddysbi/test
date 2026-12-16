@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Credit Card EMI Calculator — Razorpay Style</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --rzp-navy: #072654;
+      --rzp-deep: #02042B;
+      --rzp-blue: #3395FF;
+      --rzp-blue-dark: #1E6FE5;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F4F8FF;
+      color: #0F172A;
+    }
+    .rzp-header {
+      background: linear-gradient(135deg, #072654 0%, #0D3B86 60%, #1E6FE5 100%);
+    }
+    .btn-rzp {
+      background: linear-gradient(90deg, #1E6FE5 0%, #3395FF 100%);
+      transition: background 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    .btn-rzp:hover {
+      box-shadow: 0 6px 16px rgba(30, 111, 229, 0.28);
+      filter: brightness(1.03);
+    }
+    .btn-rzp:active {
+      transform: scale(0.99);
+    }
+    .rzp-input:focus {
+      outline: none;
+      border-color: #3395FF;
+      box-shadow: 0 0 0 3px rgba(51, 149, 255, 0.16);
+    }
+    .tenure-row {
+      transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .tenure-row.selected {
+      border-color: #1E6FE5;
+      background-color: #EFF6FF;
+      box-shadow: 0 0 0 1px #1E6FE5;
+    }
+    .tenure-row .radio-dot {
+      border: 2px solid #CBD5E1;
+      transition: all 0.14s ease;
+    }
+    .tenure-row.selected .radio-dot {
+      border-color: #1E6FE5;
+      background-color: #1E6FE5;
+      box-shadow: inset 0 0 0 3px #FFFFFF;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#F4F8FF] text-slate-900 antialiased">
+
+  <main class="max-w-md mx-auto px-4 py-6 sm:py-10 space-y-4">
+
+    <!-- Razorpay-Style Checkout Card -->
+    <div class="rounded-2xl bg-white shadow-lg shadow-slate-900/5 border border-slate-200/80 overflow-hidden">
+
+      <!-- Razorpay Navy Header Strip -->
+      <div class="rzp-header px-5 py-4 text-white flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-white/15 backdrop-blur flex items-center justify-center shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M14.5 3L6.5 14H12L9.5 21L17.5 10H12L14.5 3Z" fill="#3395FF" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base font-bold tracking-tight leading-tight">Credit Card EMI</h1>
+            <p class="text-[11px] text-blue-200 font-medium">Instant EMI Plans</p>
+          </div>
+        </div>
+        <span class="px-2.5 py-1 rounded-md bg-white/15 text-[11px] font-semibold tracking-wide text-blue-100">
+          EMI
+        </span>
+      </div>
+
+      <!-- Simple 3-Field Form -->
+      <form id="emiForm" class="p-5 space-y-4">
+        <div>
+          <label for="customerName" class="block text-xs font-semibold text-slate-600 mb-1.5">
+            Customer Name <span class="text-slate-400 font-normal">(Optional)</span>
+          </label>
+          <input id="customerName" type="text" placeholder="Enter customer name"
+            class="rzp-input w-full px-3.5 py-2.5 text-sm font-medium rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400" />
+        </div>
+
+        <div>
+          <label for="premiumAmount" class="block text-xs font-semibold text-slate-600 mb-1.5">
+            Premium Amount (₹)
+          </label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-bold text-[#072654]">₹</span>
+            <input id="premiumAmount" type="number" min="1000" step="1" placeholder="25000" required
+              class="rzp-input w-full pl-8 pr-3.5 py-2.5 text-sm font-bold rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400" />
+          </div>
+        </div>
+
+        <div>
+          <label for="creditCard" class="block text-xs font-semibold text-slate-600 mb-1.5">
+            Credit Card
+          </label>
+          <select id="creditCard" required
+            class="rzp-input w-full px-3.5 py-2.5 text-sm font-medium rounded-lg border border-slate-300 bg-white text-slate-900">
+            <option value="HDFC">HDFC Bank</option>
+            <option value="ICIC">ICICI Bank</option>
+            <option value="SBIN">State Bank of India (SBI)</option>
+            <option value="UTIB">Axis Bank</option>
+            <option value="KKBK">Kotak Mahindra Bank</option>
+            <option value="FDRL">Federal Bank</option>
+            <option value="BARB">Bank of Baroda</option>
+            <option value="INDB">IndusInd Bank</option>
+            <option value="YESB">Yes Bank</option>
+            <option value="RATN">RBL Bank</option>
+            <option value="IDFB">IDFC First Bank</option>
+            <option value="HSBC">HSBC Bank</option>
+            <option value="SCBL">Standard Chartered</option>
+            <option value="CITI">Citibank</option>
+            <option value="AMEX">American Express</option>
+            <option value="onecard">OneCard</option>
+          </select>
+        </div>
+
+        <p id="formError" class="hidden text-xs font-medium text-rose-600"></p>
+
+        <button type="submit"
+          class="btn-rzp w-full py-3 rounded-lg text-white text-sm font-bold tracking-wide shadow-sm">
+          Calculate EMI
+        </button>
+      </form>
+
+      <!-- Results Area (Razorpay Checkout EMI Plan List) -->
+      <section id="resultSection" class="hidden border-t border-slate-200 bg-slate-50/60 p-5 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div id="resCustomer" class="text-sm font-bold text-[#072654] truncate"></div>
+            <div id="resMeta" class="text-xs font-medium text-slate-500"></div>
+          </div>
+          <div id="resPremium" class="text-base font-extrabold text-[#072654] shrink-0"></div>
+        </div>
+
+        <div id="emiList" class="space-y-2"></div>
+
+        <div class="pt-2 flex gap-2.5">
+          <button id="whatsappBtn" type="button"
+            class="flex-1 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition">
+            Share on WhatsApp
+          </button>
+          <button id="resetBtn" type="button"
+            class="px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">
+            Reset
+          </button>
+        </div>
+
+      </section>
+
+      <!-- Always-Visible Disclaimer Footer -->
+      <div class="border-t border-slate-100 bg-slate-50/70 px-5 py-3">
+        <p class="text-[11px] leading-relaxed text-slate-500">
+          Note: EMI figures are indicative estimates. Final EMI, applicable bank charges, GST, and card eligibility are subject to your issuing bank's terms at the time of payment.
+        </p>
+      </div>
+
+    </div>
+
+  </main>
+
+  <script>
+    (function () {
+      const RAZORPAY_KEY_ID = "rzp_test_UCqKuD9bjK4lYc";
+
+      const BANK_NAMES = {
+        HDFC: "HDFC Bank",
+        ICIC: "ICICI Bank",
+        SBIN: "State Bank of India (SBI)",
+        UTIB: "Axis Bank",
+        KKBK: "Kotak Mahindra Bank",
+        FDRL: "Federal Bank",
+        BARB: "Bank of Baroda",
+        INDB: "IndusInd Bank",
+        YESB: "Yes Bank",
+        RATN: "RBL Bank",
+        IDFB: "IDFC First Bank",
+        HSBC: "HSBC Bank",
+        SCBL: "Standard Chartered",
+        CITI: "Citibank",
+        AMEX: "American Express",
+        onecard: "OneCard"
+      };
+
+      const FALLBACK_EMI_OPTIONS = {
+        HDFC: [
+          { duration: 3, interest: 16, min_amount: 100000, processing_fee_plan: { type: "fixed", amount: 29900 } },
+          { duration: 6, interest: 16, min_amount: 100000, processing_fee_plan: { type: "fixed", amount: 29900 } },
+          { duration: 9, interest: 16, min_amount: 100000, processing_fee_plan: { type: "fixed", amount: 29900 } },
+          { duration: 12, interest: 16, min_amount: 100000, processing_fee_plan: { type: "fixed", amount: 29900 } },
+          { duration: 18, interest: 16, min_amount: 300000, processing_fee_plan: { type: "fixed", amount: 29900 } },
+          { duration: 24, interest: 16, min_amount: 300000, processing_fee_plan: { type: "fixed", amount: 29900 } }
+        ],
+        ICIC: [
+          { duration: 3, interest: 15.99, min_amount: 150000, processing_fee_plan: { type: "fixed", amount: 19900 } },
+          { duration: 6, interest: 15.99, min_amount: 150000, processing_fee_plan: { type: "fixed", amount: 19900 } },
+          { duration: 9, interest: 15.99, min_amount: 150000, processing_fee_plan: { type: "fixed", amount: 19900 } },
+          { duration: 12, interest: 15.99, min_amount: 150000, processing_fee_plan: { type: "fixed", amount: 19900 } },
+          { duration: 18, interest: 15.99, min_amount: 150000, processing_fee_plan: { type: "fixed", amount: 19900 } },
+          { duration: 24, interest: 15.99, min_amount: 150000, processing_fee_plan: { type: "fixed", amount: 19900 } }
+        ],
+        SBIN: [
+          { duration: 3, interest: 17.25, min_amount: 250000 },
+          { duration: 6, interest: 17.0, min_amount: 250000, processing_fee_plan: { type: "fixed_above_20k", amount: 3000 } },
+          { duration: 9, interest: 17.0, min_amount: 250000, processing_fee_plan: { type: "fixed_above_20k", amount: 8900 } },
+          { duration: 12, interest: 17.0, min_amount: 250000, processing_fee_plan: { type: "fixed_above_20k", amount: 11500 } },
+          { duration: 18, interest: 17.0, min_amount: 250000, processing_fee_plan: { type: "fixed_above_20k", amount: 20900 } },
+          { duration: 24, interest: 17.0, min_amount: 250000, processing_fee_plan: { type: "fixed_above_20k", amount: 28900 } }
+        ],
+        UTIB: [
+          { duration: 3, interest: 16, min_amount: 300000, processing_fee_plan: { type: "combination", percentage: 1, amount: 10000 } },
+          { duration: 6, interest: 16, min_amount: 300000, processing_fee_plan: { type: "combination", percentage: 1, amount: 10000 } },
+          { duration: 9, interest: 16, min_amount: 300000, processing_fee_plan: { type: "combination", percentage: 1, amount: 10000 } },
+          { duration: 12, interest: 16, min_amount: 300000, processing_fee_plan: { type: "combination", percentage: 1, amount: 10000 } },
+          { duration: 18, interest: 16, min_amount: 300000, processing_fee_plan: { type: "combination", percentage: 1, amount: 10000 } },
+          { duration: 24, interest: 16, min_amount: 300000, processing_fee_plan: { type: "combination", percentage: 1, amount: 10000 } }
+        ],
+        KKBK: [
+          { duration: 3, interest: 16, min_amount: 250000, processing_fee_plan: { type: "fixed", amount: 24900 } },
+          { duration: 6, interest: 16, min_amount: 250000, processing_fee_plan: { type: "fixed", amount: 24900 } },
+          { duration: 9, interest: 16, min_amount: 250000, processing_fee_plan: { type: "fixed", amount: 24900 } },
+          { duration: 12, interest: 16, min_amount: 250000, processing_fee_plan: { type: "fixed", amount: 24900 } },
+          { duration: 18, interest: 16, min_amount: 250000, processing_fee_plan: { type: "fixed", amount: 24900 } },
+          { duration: 24, interest: 16, min_amount: 250000, processing_fee_plan: { type: "fixed", amount: 24900 } }
+        ],
+        FDRL: [
+          { duration: 3, interest: 15.99, min_amount: 250000 },
+          { duration: 6, interest: 15.99, min_amount: 250000 },
+          { duration: 9, interest: 15.99, min_amount: 250000 },
+          { duration: 12, interest: 15.99, min_amount: 250000 },
+          { duration: 18, interest: 15.99, min_amount: 250000 },
+          { duration: 24, interest: 15.99, min_amount: 250000 }
+        ],
+        BARB: [
+          { duration: 3, interest: 16, min_amount: 250000 },
+          { duration: 6, interest: 16, min_amount: 250000 },
+          { duration: 9, interest: 16, min_amount: 250000 },
+          { duration: 12, interest: 16, min_amount: 250000 },
+          { duration: 18, interest: 16, min_amount: 250000 },
+          { duration: 24, interest: 16, min_amount: 250000 }
+        ],
+        INDB: [
+          { duration: 3, interest: 16, min_amount: 200000, processing_fee_plan: { type: "fixed", amount: 24900 } },
+          { duration: 6, interest: 16, min_amount: 200000, processing_fee_plan: { type: "fixed", amount: 24900 } },
+          { duration: 9, interest: 16, min_amount: 200000, processing_fee_plan: { type: "fixed", amount: 24900 } },
+          { duration: 12, interest: 16, min_amount: 200000, processing_fee_plan: { type: "fixed", amount: 24900 } },
+          { duration: 18, interest: 16, min_amount: 200000, processing_fee_plan: { type: "fixed", amount: 24900 } },
+          { duration: 24, interest: 16, min_amount: 200000, processing_fee_plan: { type: "fixed", amount: 24900 } }
+        ],
+        YESB: [
+          { duration: 3, interest: 16, min_amount: 150000, processing_fee_plan: { type: "fixed", amount: 29900 } },
+          { duration: 6, interest: 16, min_amount: 150000, processing_fee_plan: { type: "fixed", amount: 29900 } },
+          { duration: 9, interest: 16, min_amount: 150000, processing_fee_plan: { type: "fixed", amount: 29900 } },
+          { duration: 12, interest: 16, min_amount: 150000, processing_fee_plan: { type: "fixed", amount: 29900 } },
+          { duration: 18, interest: 16, min_amount: 150000, processing_fee_plan: { type: "fixed", amount: 29900 } },
+          { duration: 24, interest: 16, min_amount: 150000, processing_fee_plan: { type: "fixed", amount: 29900 } }
+        ],
+        RATN: [
+          { duration: 3, interest: 13, min_amount: 200000, processing_fee_plan: { type: "fixed", amount: 19900 } },
+          { duration: 6, interest: 14, min_amount: 200000, processing_fee_plan: { type: "fixed", amount: 19900 } },
+          { duration: 9, interest: 15, min_amount: 200000, processing_fee_plan: { type: "fixed", amount: 19900 } },
+          { duration: 12, interest: 15, min_amount: 200000, processing_fee_plan: { type: "fixed", amount: 19900 } },
+          { duration: 18, interest: 15, min_amount: 200000, processing_fee_plan: { type: "fixed", amount: 19900 } },
+          { duration: 24, interest: 15, min_amount: 200000, processing_fee_plan: { type: "fixed", amount: 19900 } }
+        ],
+        IDFB: [
+          { duration: 3, interest: 16, min_amount: 250000 },
+          { duration: 6, interest: 16, min_amount: 250000 },
+          { duration: 9, interest: 16, min_amount: 250000 },
+          { duration: 12, interest: 16, min_amount: 250000 },
+          { duration: 18, interest: 16, min_amount: 250000 },
+          { duration: 24, interest: 16, min_amount: 250000 }
+        ],
+        HSBC: [
+          { duration: 3, interest: 15, min_amount: 200000, processing_fee_plan: { type: "fixed", amount: 9900 } },
+          { duration: 6, interest: 15, min_amount: 200000, processing_fee_plan: { type: "fixed", amount: 9900 } },
+          { duration: 9, interest: 15, min_amount: 200000, processing_fee_plan: { type: "fixed", amount: 9900 } },
+          { duration: 12, interest: 15, min_amount: 200000, processing_fee_plan: { type: "fixed", amount: 9900 } },
+          { duration: 18, interest: 15, min_amount: 200000, processing_fee_plan: { type: "fixed", amount: 9900 } },
+          { duration: 24, interest: 15, min_amount: 200000, processing_fee_plan: { type: "fixed", amount: 9900 } }
+        ],
+        SCBL: [
+          { duration: 3, interest: 11.88, min_amount: 250000, processing_fee_plan: { type: "percentage", percentage: 1 } },
+          { duration: 6, interest: 13, min_amount: 250000, processing_fee_plan: { type: "percentage", percentage: 1 } },
+          { duration: 9, interest: 14, min_amount: 250000, processing_fee_plan: { type: "percentage", percentage: 1 } },
+          { duration: 12, interest: 14, min_amount: 250000, processing_fee_plan: { type: "percentage", percentage: 1 } }
+        ],
+        CITI: [
+          { duration: 3, interest: 16, min_amount: 250000, processing_fee_plan: { type: "combination", percentage: 1, amount: 10000 } },
+          { duration: 6, interest: 16, min_amount: 250000, processing_fee_plan: { type: "combination", percentage: 1, amount: 10000 } },
+          { duration: 9, interest: 16, min_amount: 250000, processing_fee_plan: { type: "combination", percentage: 1, amount: 10000 } },
+          { duration: 12, interest: 16, min_amount: 250000, processing_fee_plan: { type: "combination", percentage: 1, amount: 10000 } },
+          { duration: 18, interest: 16, min_amount: 250000, processing_fee_plan: { type: "combination", percentage: 1, amount: 10000 } },
+          { duration: 24, interest: 16, min_amount: 250000, processing_fee_plan: { type: "combination", percentage: 1, amount: 10000 } }
+        ],
+        AMEX: [
+          { duration: 3, interest: 14, min_amount: 500000, processing_fee_plan: { type: "fixed", amount: 19900 } },
+          { duration: 6, interest: 14, min_amount: 500000, processing_fee_plan: { type: "fixed", amount: 19900 } },
+          { duration: 9, interest: 14, min_amount: 500000, processing_fee_plan: { type: "fixed", amount: 19900 } },
+          { duration: 12, interest: 14, min_amount: 500000, processing_fee_plan: { type: "fixed", amount: 19900 } },
+          { duration: 18, interest: 15, min_amount: 500000, processing_fee_plan: { type: "fixed", amount: 19900 } },
+          { duration: 24, interest: 15, min_amount: 500000, processing_fee_plan: { type: "fixed", amount: 19900 } }
+        ],
+        onecard: [
+          { duration: 3, interest: 16, min_amount: 250000 },
+          { duration: 6, interest: 16, min_amount: 250000 },
+          { duration: 9, interest: 16, min_amount: 250000 },
+          { duration: 12, interest: 16, min_amount: 250000 },
+          { duration: 18, interest: 16, min_amount: 250000 },
+          { duration: 24, interest: 16, min_amount: 250000 }
+        ]
+      };
+
+      let emiOptions = Object.assign({}, FALLBACK_EMI_OPTIONS);
+      let lastCalculation = null;
+
+      async function tryLiveRazorpaySync() {
+        try {
+          const res = await fetch("https://api.razorpay.com/v1/methods?key_id=" + encodeURIComponent(RAZORPAY_KEY_ID));
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && data.emi_options) {
+            Object.keys(data.emi_options).forEach(function (code) {
+              if (!code.endsWith("_DC") && Array.isArray(data.emi_options[code]) && data.emi_options[code].length > 0) {
+                emiOptions[code] = data.emi_options[code];
+              }
+            });
+          }
+        } catch (e) {
+          // Silent fallback
+        }
+      }
+
+      const el = {
+        form: document.getElementById("emiForm"),
+        customerName: document.getElementById("customerName"),
+        premiumAmount: document.getElementById("premiumAmount"),
+        creditCard: document.getElementById("creditCard"),
+        formError: document.getElementById("formError"),
+        resultSection: document.getElementById("resultSection"),
+        resCustomer: document.getElementById("resCustomer"),
+        resMeta: document.getElementById("resMeta"),
+        resPremium: document.getElementById("resPremium"),
+        emiList: document.getElementById("emiList"),
+        whatsappBtn: document.getElementById("whatsappBtn"),
+        resetBtn: document.getElementById("resetBtn")
+      };
+
+      function formatINR(num) {
+        return "₹" + Math.round(Number.isFinite(num) ? num : 0).toLocaleString("en-IN");
+      }
+
+      function formatRate(rate) {
+        return Number(Number(rate).toFixed(2)).toString();
+      }
+
+      function calcPlan(principal, plan) {
+        const p = Number(principal);
+        const n = Number(plan.duration);
+        const r = Number(plan.interest) / (12 * 100);
+        const factor = Math.pow(1 + r, n);
+        const monthlyEmi = r === 0 ? p / n : (p * r * factor) / (factor - 1);
+        const totalInterest = Math.max(0, (monthlyEmi * n) - p);
+
+        let fee = 0;
+        const fp = plan.processing_fee_plan;
+        if (fp && fp.type) {
+          if (fp.type === "fixed") fee = (Number(fp.amount) || 0) / 100;
+          else if (fp.type === "fixed_above_20k") fee = p >= 20000 ? (Number(fp.amount) || 0) / 100 : 0;
+          else if (fp.type === "percentage") fee = (p * (Number(fp.percentage) || 0)) / 100;
+          else if (fp.type === "combination") fee = ((p * (Number(fp.percentage) || 0)) / 100) + ((Number(fp.amount) || 0) / 100);
+        }
+
+        return {
+          duration: n,
+          interest: Number(plan.interest),
+          monthlyEmi: monthlyEmi,
+          totalInterest: totalInterest,
+          fee: fee,
+          totalPayable: p + totalInterest + fee
+        };
+      }
+
+      function renderResults(name, premium, bankCode) {
+        const plans = (emiOptions[bankCode] || [])
+          .filter(function (p) { return premium * 100 >= (Number(p.min_amount) || 0); })
+          .sort(function (a, b) { return Number(a.duration) - Number(b.duration); });
+
+        if (!plans.length) {
+          const minAmt = Math.min.apply(null, (emiOptions[bankCode] || [{ min_amount: 100000 }]).map(function (p) { return p.min_amount / 100; }));
+          el.formError.textContent = "Minimum premium for " + BANK_NAMES[bankCode] + " EMI is " + formatINR(minAmt) + ".";
+          el.formError.classList.remove("hidden");
+          el.resultSection.classList.add("hidden");
+          return;
+        }
+
+        el.formError.classList.add("hidden");
+        if (name) {
+          el.resCustomer.textContent = name;
+          el.resCustomer.classList.remove("hidden");
+          el.resMeta.textContent = BANK_NAMES[bankCode] + " Credit Card";
+        } else {
+          el.resCustomer.textContent = BANK_NAMES[bankCode] + " Credit Card";
+          el.resCustomer.classList.remove("hidden");
+          el.resMeta.textContent = "Select EMI Tenure";
+        }
+        el.resPremium.textContent = formatINR(premium);
+
+        const computed = plans.map(function (plan) { return calcPlan(premium, plan); });
+        lastCalculation = { name: name, premium: premium, bankCode: bankCode, plans: computed, selectedIdx: 0 };
+
+        el.emiList.innerHTML = "";
+        computed.forEach(function (item, idx) {
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "tenure-row w-full text-left rounded-xl border border-slate-200 bg-white p-3.5 flex items-center justify-between gap-3 " + (idx === 0 ? "selected" : "hover:border-blue-300");
+
+          row.innerHTML =
+            '<div class="flex items-start gap-3 min-w-0">' +
+              '<span class="radio-dot w-4 h-4 rounded-full mt-0.5 shrink-0"></span>' +
+              '<div class="min-w-0">' +
+                '<div class="text-sm font-bold text-[#072654]">' + formatINR(item.monthlyEmi) + ' <span class="text-xs font-semibold text-slate-600">x ' + item.duration + 'm</span></div>' +
+                '<div class="text-[11px] text-slate-500 mt-0.5">@ ' + formatRate(item.interest) + '% p.a. · Int: ' + formatINR(item.totalInterest) + (item.fee > 0 ? ' · Fee: ' + formatINR(item.fee) : '') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="text-right shrink-0">' +
+              '<div class="text-xs font-bold text-slate-700">' + formatINR(item.totalPayable) + '</div>' +
+              '<div class="text-[10px] text-slate-400">Total</div>' +
+            '</div>';
+
+          row.addEventListener("click", function () {
+            lastCalculation.selectedIdx = idx;
+            el.emiList.querySelectorAll(".tenure-row").forEach(function (r, i) {
+              r.classList.toggle("selected", i === idx);
+            });
+          });
+
+          el.emiList.appendChild(row);
+        });
+
+        el.resultSection.classList.remove("hidden");
+      }
+
+      el.form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const name = el.customerName.value.trim();
+        const premium = parseFloat(el.premiumAmount.value);
+        const bankCode = el.creditCard.value;
+
+        if (!Number.isFinite(premium) || premium <= 0) {
+          el.formError.textContent = "Please enter a valid premium amount.";
+          el.formError.classList.remove("hidden");
+          return;
+        }
+        renderResults(name, premium, bankCode);
+      });
+
+      el.whatsappBtn.addEventListener("click", function () {
+        if (!lastCalculation) return;
+        const lines = ["*Credit Card EMI Plans*"];
+        if (lastCalculation.name) {
+          lines.push("Customer: " + lastCalculation.name);
+        }
+        lines.push("Premium: " + formatINR(lastCalculation.premium));
+        lines.push("Card: " + BANK_NAMES[lastCalculation.bankCode]);
+        lines.push("");
+        lastCalculation.plans.forEach(function (p) {
+          lines.push(p.duration + " Months: *" + formatINR(p.monthlyEmi) + " / month*");
+        });
+        lines.push("");
+        lines.push("_Note: Above EMI figures are indicative estimates. Final EMI, applicable bank charges, GST, and card eligibility are subject to your issuing bank's terms at the time of payment._");
+        window.open("https://wa.me/?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener,noreferrer");
+      });
+
+      el.resetBtn.addEventListener("click", function () {
+        el.form.reset();
+        el.formError.classList.add("hidden");
+        el.resultSection.classList.add("hidden");
+        lastCalculation = null;
+      });
+
+      tryLiveRazorpaySync();
+    })();
+  </script>
+</body>
+</html>
