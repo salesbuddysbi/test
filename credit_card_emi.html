@@ -408,20 +408,15 @@
           return;
         }
 
+        const displayName = name || "Valued Customer";
         el.formError.classList.add("hidden");
-        if (name) {
-          el.resCustomer.textContent = name;
-          el.resCustomer.classList.remove("hidden");
-          el.resMeta.textContent = BANK_NAMES[bankCode] + " Credit Card";
-        } else {
-          el.resCustomer.textContent = BANK_NAMES[bankCode] + " Credit Card";
-          el.resCustomer.classList.remove("hidden");
-          el.resMeta.textContent = "Select EMI Tenure";
-        }
+        el.resCustomer.textContent = displayName;
+        el.resCustomer.classList.remove("hidden");
+        el.resMeta.textContent = BANK_NAMES[bankCode] + " Credit Card";
         el.resPremium.textContent = formatINR(premium);
 
         const computed = plans.map(function (plan) { return calcPlan(premium, plan); });
-        lastCalculation = { name: name, premium: premium, bankCode: bankCode, plans: computed, selectedIdx: 0 };
+        lastCalculation = { name: displayName, premium: premium, bankCode: bankCode, plans: computed, selectedIdx: 0 };
 
         el.emiList.innerHTML = "";
         computed.forEach(function (item, idx) {
@@ -477,9 +472,8 @@
           "Greetings Sir/Madam, as requested, please find your Credit Card EMI details with *₹0 down payment*:",
           ""
         ];
-        if (lastCalculation.name) {
-          lines.push("👤 *Customer Name:* " + lastCalculation.name);
-        }
+        const liveName = el.customerName.value.trim() || lastCalculation.name || "Valued Customer";
+        lines.push("👤 *Customer Name:* " + liveName);
         lines.push("💰 *Premium:* " + formatINR(lastCalculation.premium));
         lines.push("🏦 *Card:* " + BANK_NAMES[lastCalculation.bankCode]);
         lines.push("");
