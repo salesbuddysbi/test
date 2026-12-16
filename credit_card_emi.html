@@ -471,16 +471,27 @@
 
       el.whatsappBtn.addEventListener("click", function () {
         if (!lastCalculation) return;
-        const lines = ["*Credit Card EMI Plans*"];
+        const lines = [
+          "💳 *Credit Card EMI Plans*",
+          "",
+          "Greetings Sir/Madam, as requested, please find your Credit Card EMI details with *₹0 down payment*:",
+          ""
+        ];
         if (lastCalculation.name) {
-          lines.push("Customer: " + lastCalculation.name);
+          lines.push("👤 *Customer Name:* " + lastCalculation.name);
         }
-        lines.push("Premium: " + formatINR(lastCalculation.premium));
-        lines.push("Card: " + BANK_NAMES[lastCalculation.bankCode]);
+        lines.push("💰 *Premium:* " + formatINR(lastCalculation.premium));
+        lines.push("🏦 *Card:* " + BANK_NAMES[lastCalculation.bankCode]);
         lines.push("");
+        lines.push("📅 *EMI Options:*");
         lastCalculation.plans.forEach(function (p) {
-          lines.push(p.duration + " Months: *" + formatINR(p.monthlyEmi) + " / month*");
+          lines.push("▪️ " + p.duration + " Months: *" + formatINR(p.monthlyEmi) + " / month*");
         });
+        lines.push("");
+        lines.push("✨ *Why Choose Credit Card EMI?*");
+        lines.push("✅ *₹0 Down Payment* – Start your coverage immediately");
+        lines.push("✅ *Easy Monthly Payments* – Flexible tenures to suit your budget");
+        lines.push("✅ *Zero Paperwork* – Instant conversion on your existing credit card");
         lines.push("");
         lines.push("_Note: Above EMI figures are indicative estimates. Final EMI, applicable bank charges, GST, and card eligibility are subject to your issuing bank's terms at the time of payment._");
         window.open("https://wa.me/?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener,noreferrer");
