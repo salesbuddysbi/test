@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#801C7D">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Sales Buddy">
@@ -285,6 +288,9 @@
             </div>
             
             <div class="flex items-center gap-1.5 md:gap-2">
+                <button type="button" id="liveSyncBtn" onclick="forceLivePortalSync()" title="Sync latest updates" aria-label="Sync latest updates" class="w-8 h-8 rounded-full bg-gray-100 text-sbiPurple hover:bg-purple-50 flex items-center justify-center border border-gray-200 active-scale-98 transition-colors">
+                    <i id="liveSyncIcon" class="fas fa-sync-alt text-xs"></i>
+                </button>
                 <a href="https://dip.sbigeneral.in/Login/LoginSBI" target="_blank" rel="noopener noreferrer" class="bg-simba active:bg-orange-600 text-white px-3.5 py-1.5 md:px-5 md:py-2 rounded-full text-xs md:text-sm font-bold shadow flex items-center gap-1.5 md:gap-2 transition-colors tracking-wide">
                     <i class="fas fa-sign-in-alt"></i> SIMBA
                 </a>
@@ -368,7 +374,7 @@
                         <i class="fas fa-chevron-right text-gray-300 ml-auto text-xs"></i>
                     </div>
                     
-                    <div class="glass-card p-3 rounded-2xl active-scale-98 transition-transform cursor-pointer border-l-4 border-l-sbiPurple flex items-center gap-3" onclick="openCalculator('emi_calculator.html', 'homeView')">
+                    <div class="glass-card p-3 rounded-2xl active-scale-98 transition-transform cursor-pointer border-l-4 border-l-sbiPurple flex items-center gap-3" onclick="navigateTo('emiPageView')">
                         <div class="w-10 h-10 bg-purple-50 text-sbiPurple rounded-full flex items-center justify-center text-base flex-shrink-0"><i class="fas fa-calculator"></i></div>
                         <div>
                             <h3 class="text-15px font-bold text-gray-900 leading-tight">EMI Calculator</h3>
@@ -585,6 +591,31 @@
                             </tr>
                         </tfoot>
                     </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2B. EMI CALCULATOR SELECTION VIEW (CREDIT CARD & FIBE) -->
+        <div id="emiPageView" class="app-view hidden flex-grow px-5 pt-5 transition-opacity duration-300 w-full max-w-3xl mx-auto">
+            <button type="button" onclick="navigateTo('homeView')" class="mb-5 bg-white text-gray-600 active:bg-gray-100 px-4 py-2 rounded-full text-sm font-medium flex items-center gap-2 shadow-sm border border-gray-100 w-max">
+                <i class="fas fa-arrow-left"></i> Back
+            </button>
+
+            <div class="mb-5">
+                <h2 class="text-2xl font-bold text-sbiDark">EMI Calculator</h2>
+            </div>
+
+            <div class="flex flex-col gap-3">
+                <div onclick="openCalculator('credit_card_emi.html', 'emiPageView')" class="bg-white rounded-2xl p-3-5 shadow-sm border border-gray-100 active:bg-blue-50 transition-colors border-l-4 border-l-sbiBlue flex items-center gap-3-5 cursor-pointer">
+                    <div class="w-11 h-11 bg-blue-50 rounded-full flex items-center justify-center flex-shrink-0"><i class="fas fa-credit-card text-lg text-sbiBlue"></i></div>
+                    <h3 class="text-15px font-bold text-sbiDark">Credit Card</h3>
+                    <i class="fas fa-chevron-right text-gray-300 ml-auto text-sm"></i>
+                </div>
+
+                <div onclick="openCalculator('emi_calculator.html', 'emiPageView')" class="bg-white rounded-2xl p-3-5 shadow-sm border border-gray-100 active:bg-purple-50 transition-colors border-l-4 border-l-sbiPurple flex items-center gap-3-5 cursor-pointer">
+                    <div class="w-11 h-11 bg-purple-50 rounded-full flex items-center justify-center flex-shrink-0"><i class="fas fa-calculator text-lg text-sbiPurple"></i></div>
+                    <h3 class="text-15px font-bold text-sbiDark">Fibe</h3>
+                    <i class="fas fa-chevron-right text-gray-300 ml-auto text-sm"></i>
                 </div>
             </div>
         </div>
@@ -1152,6 +1183,9 @@
 
         let activeQuoteEntryId = null;
         let activePendingQuote = null;
+        let activeQuoteInitialPremiumSig = '';
+        let activeQuoteUserInteracted = false;
+        let activeQuoteActionClicked = false;
         let quoteScrapeTimer = null;
         let quotePollInterval = null;
 
@@ -1165,14 +1199,12 @@
             const str = String(raw).replace(/₹|Rs\.?|INR/gi, '').replace(/\s+/g, ' ').trim();
             if (!str) return '';
 
-            // Already in Crore
             const crMatch = str.match(/([\d.]+)\s*(?:cr|crore|crores)\b/i);
             if (crMatch) {
                 const val = parseFloat(crMatch[1]);
                 if (!isNaN(val) && val > 0) return `${formatCleanNumber(val)} Cr`;
             }
 
-            // Already in Lac / Lakh / L
             const lacMatch = str.match(/([\d.]+)\s*(?:lac|lacs|lakh|lakhs|l)\b/i);
             if (lacMatch) {
                 const val = parseFloat(lacMatch[1]);
@@ -1181,7 +1213,6 @@
                 }
             }
 
-            // Pure numeric value (e.g., 10,00,000 or 500000)
             const digitsOnly = str.replace(/,/g, '').match(/\b(\d+(?:\.\d+)?)\b/);
             if (digitsOnly) {
                 const num = parseFloat(digitsOnly[1]);
@@ -1198,7 +1229,6 @@
         function normalizeFamilyCombination(raw, doc = null) {
             const str = String(raw || '').replace(/\s+/g, ' ').trim();
 
-            // Check explicit A + C pattern (e.g., "2A + 1C", "2 Adults 1 Child", "2A1C", "1A+0C")
             const acMatch = str.match(/(\d+)\s*A(?:dult)?s?\s*(?:\+|&|,|\s)*\s*(\d+)\s*C(?:hild|hildren|id)?s?/i);
             if (acMatch) {
                 const a = parseInt(acMatch[1], 10);
@@ -1206,14 +1236,12 @@
                 if (a > 0) return c > 0 ? `${a}A + ${c}C` : `${a}A`;
             }
 
-            // Check explicit A only (e.g., "1A", "2 Adults")
             const aOnlyMatch = str.match(/\b(\d+)\s*A(?:dult)?s?\b/i);
             if (aOnlyMatch) {
                 const a = parseInt(aOnlyMatch[1], 10);
                 if (a > 0) return `${a}A`;
             }
 
-            // Try reading separate Adult / Child inputs from iframe DOM if available
             if (doc) {
                 try {
                     const adultVal = findFieldBySelectorsOrLabel(
@@ -1234,7 +1262,6 @@
                 } catch (e) {}
             }
 
-            // Map common text labels to standard member combinations
             const lower = str.toLowerCase();
             if (!lower) return '';
             if (/^individual$|^self$|^self\s*only$|^single$/.test(lower)) return '1A';
@@ -1249,15 +1276,7 @@
             return str;
         }
 
-        // Prepare a pending quote session on product open — DO NOT count or save until a real Premium is calculated
-        function recordProductQuoteClick(url) {
-            const product = getQuoteProductMetaByUrl(url);
-            if (!product) {
-                activeQuoteEntryId = null;
-                activePendingQuote = null;
-                return;
-            }
-
+        function createPendingQuoteDraft(product) {
             const now = new Date();
             const dateIso = formatIsoDateLocal(now);
             const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
@@ -1267,7 +1286,7 @@
                 if (savedGeo && typeof savedGeo === 'object') geo = savedGeo;
             } catch (e) {}
 
-            activePendingQuote = {
+            return {
                 id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
                 productKey: product.key,
                 productName: product.name,
@@ -1285,10 +1304,25 @@
                 timestamp: now.toISOString(),
                 persisted: false
             };
+        }
+
+        // Prepare a pending quote session on product open — DO NOT count accidental clicks with zero interaction
+        function recordProductQuoteClick(url) {
+            const product = getQuoteProductMetaByUrl(url);
+            if (!product) {
+                activeQuoteEntryId = null;
+                activePendingQuote = null;
+                return;
+            }
+
+            activeQuoteInitialPremiumSig = '';
+            activeQuoteUserInteracted = false;
+            activeQuoteActionClicked = false;
+            activePendingQuote = createPendingQuoteDraft(product);
             activeQuoteEntryId = activePendingQuote.id;
         }
 
-        function updateQuoteEntryDetails(entryId, details, syncSheet = true) {
+        function updateQuoteEntryDetails(entryId, details, syncSheet = true, forceCommit = false) {
             if (!entryId || !details) return;
             const cleanVal = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
             const nextCustomer = cleanVal(details.customerName);
@@ -1296,15 +1330,34 @@
             const nextSi = normalizeSumInsured(cleanVal(details.sumInsured));
             const nextPrem = cleanVal(details.premium);
 
-            // If quote is still pending (not yet persisted), keep updating draft in memory and ONLY commit once a real Premium exists
+            // If a previous quote in this same open calculator was already persisted for a DIFFERENT customer name, start a new quote record!
+            if (activePendingQuote && activePendingQuote.id === entryId && activePendingQuote.persisted) {
+                const prevCust = cleanVal(activePendingQuote.customerName).toLowerCase();
+                const newCustLower = nextCustomer.toLowerCase();
+                if (prevCust && newCustLower && prevCust !== newCustLower && (activeQuoteActionClicked || nextPrem)) {
+                    const product = QUOTE_PRODUCTS[activePendingQuote.productKey];
+                    if (product) {
+                        activePendingQuote = createPendingQuoteDraft(product);
+                        activeQuoteEntryId = activePendingQuote.id;
+                        entryId = activeQuoteEntryId;
+                    }
+                }
+            }
+
+            // Pending (not yet counted) quote: commit when a real quote signal fires
             if (activePendingQuote && activePendingQuote.id === entryId && !activePendingQuote.persisted) {
                 if (nextCustomer) activePendingQuote.customerName = nextCustomer;
                 if (nextComb) activePendingQuote.combination = nextComb;
                 if (nextSi) activePendingQuote.sumInsured = nextSi;
                 if (nextPrem) activePendingQuote.premium = nextPrem;
 
-                // Strictly require a calculated Premium before counting or saving to Phone / Google Sheet
-                if (!activePendingQuote.premium) return;
+                const hasCalculatedPremium = Boolean(activePendingQuote.premium) && (activeQuoteUserInteracted || activeQuoteActionClicked || activePendingQuote.premium !== activeQuoteInitialPremiumSig);
+                const hasQuoteAction = activeQuoteActionClicked;
+                const hasCustomerInteraction = forceCommit && activeQuoteUserInteracted && Boolean(activePendingQuote.customerName && activePendingQuote.customerName.length >= 2);
+
+                if (!hasCalculatedPremium && !hasQuoteAction && !hasCustomerInteraction) {
+                    return;
+                }
 
                 const now = new Date();
                 activePendingQuote.dateIso = formatIsoDateLocal(now);
@@ -1346,7 +1399,10 @@
 
             if (!changed) return;
 
-            if (nextCustomer) cur.customerName = nextCustomer;
+            if (nextCustomer) {
+                cur.customerName = nextCustomer;
+                if (activePendingQuote && activePendingQuote.id === entryId) activePendingQuote.customerName = nextCustomer;
+            }
             if (nextComb) cur.combination = nextComb;
             if (nextSi) cur.sumInsured = nextSi;
             if (nextPrem) cur.premium = nextPrem;
@@ -1408,25 +1464,31 @@
             return '';
         }
 
-        // Capture ALL visible premiums (1 Yr, 2 Yr, 3 Yr, 4 Yr, 5 Yr) across cards, tables, or single-total blocks
+        // Capture ALL visible premiums (1 Yr..5 Yr) across cards, tables, or any currency display block
         function extractAllPremiumsFromDoc(doc) {
             const tenureMap = {};
             const formatAmt = (rawNum) => {
                 const n = parseFloat(String(rawNum).replace(/,/g, ''));
-                if (isNaN(n) || n < 100 || n > 5000000) return '';
+                if (isNaN(n) || n < 300 || n > 1500000) return '';
                 return '₹' + Math.round(n).toLocaleString('en-IN');
             };
 
             const isVisible = (el) => {
                 if (!el) return false;
+                const tag = (el.tagName || '').toUpperCase();
+                if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'OPTION' || tag === 'SELECT' || tag === 'NOSCRIPT') return false;
                 try {
+                    if (el.offsetParent === null && tag !== 'BODY' && tag !== 'TR') {
+                        const style = doc.defaultView ? doc.defaultView.getComputedStyle(el) : null;
+                        if (style && style.position !== 'fixed') return false;
+                    }
                     const style = doc.defaultView ? doc.defaultView.getComputedStyle(el) : null;
                     if (style && (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0')) return false;
                 } catch (e) {}
                 return true;
             };
 
-            // Pass 1: Direct tenure-specific IDs (e.g., #prem1yr, #premium3Year, #total5Yr, etc.)
+            // Pass 1: Direct tenure-specific IDs
             for (let yr = 1; yr <= 5; yr++) {
                 const idSelectors = [
                     `#prem${yr}`, `#prem${yr}yr`, `#prem${yr}y`, `#premium${yr}`, `#premium${yr}yr`, `#premium${yr}year`,
@@ -1449,29 +1511,28 @@
                 }
             }
 
-            // Pass 2: Scan compact visible blocks/rows/cards containing "1 Yr / 2 Year / 3 Year / 5 Year" + currency amount
+            // Pass 2: Scan visible blocks/cards/rows containing "1 Yr..5 Year" + amount
             try {
                 const candidates = doc.querySelectorAll('tr, li, div, section, article, button, p, td');
                 for (const el of candidates) {
                     if (!isVisible(el)) continue;
                     const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
-                    if (!txt || txt.length > 180) continue;
-                    if (!/(?:₹|Rs\.?|INR)/i.test(txt)) continue;
+                    if (!txt || txt.length > 420) continue;
+                    if (/sum\s*insured|deductible|lac|lakh|crore/i.test(txt) && !/premium|payable|total|gst/i.test(txt)) continue;
 
-                    const tenureMatch = txt.match(/\b([1-5])\s*(?:yr|yrs|year|years)\b/i);
-                    if (tenureMatch) {
-                        const yr = parseInt(tenureMatch[1], 10);
-                        // Pick the last currency amount in the block (usually final payable / total after GST)
-                        const amounts = [...txt.matchAll(/(?:₹|Rs\.?|INR)\s*([\d,]{3,10}(?:\.\d{1,2})?)/gi)];
-                        if (amounts.length > 0) {
-                            const amt = formatAmt(amounts[amounts.length - 1][1]);
+                    const tenureMatches = [...txt.matchAll(/\b([1-5])\s*(?:yr|yrs|year|years)\b/gi)];
+                    if (tenureMatches.length === 1) {
+                        const yr = parseInt(tenureMatches[0][1], 10);
+                        const currAmounts = [...txt.matchAll(/(?:₹|Rs\.?|INR)\s*([\d,]{3,10}(?:\.\d{1,2})?)/gi)];
+                        if (currAmounts.length > 0) {
+                            const amt = formatAmt(currAmounts[currAmounts.length - 1][1]);
                             if (amt) tenureMap[yr] = amt;
                         }
                     }
                 }
             } catch (e) {}
 
-            // Pass 3: Check multi-column tables where header row has "1 Year", "2 Year", "3 Year", "5 Year"
+            // Pass 3: Multi-column tables with 1 Yr / 2 Yr / 3 Yr / 5 Yr column headers
             try {
                 const tables = doc.querySelectorAll('table');
                 for (const tbl of tables) {
@@ -1485,7 +1546,6 @@
                         if (m) colTenure[idx] = parseInt(m[1], 10);
                     });
                     if (Object.keys(colTenure).length > 0) {
-                        // Look from bottom row up for the Total / Final / Payable row
                         for (let rIdx = rows.length - 1; rIdx >= 1; rIdx--) {
                             const cells = Array.from(rows[rIdx].querySelectorAll('th, td'));
                             const rowText = (rows[rIdx].innerText || '').toLowerCase();
@@ -1515,11 +1575,12 @@
                 return foundYears.map(yr => `${yr} Yr: ${tenureMap[yr]}`).join(' | ');
             }
 
-            // Pass 4: Fallback to single total/final premium element
+            // Pass 4: Named premium/total/price elements
             const premSelectors = [
                 '#totalPremium', '#finalPremium', '#netPremium', '#grandTotal', '#payablePremium',
                 '#premiumAmount', '#totalPayable', '#quotePremium', '#displayPremium',
-                '[id*="finalPremium" i]', '[id*="totalPremium" i]', '[id*="netPremium" i]', '[id*="premium" i]'
+                '[id*="finalPremium" i]', '[id*="totalPremium" i]', '[id*="netPremium" i]',
+                '[id*="premium" i]', '[class*="premium" i]', '[id*="payable" i]', '[id*="grandTotal" i]'
             ];
             for (const sel of premSelectors) {
                 try {
@@ -1527,7 +1588,7 @@
                     for (const el of els) {
                         if (!isVisible(el)) continue;
                         const txt = readFieldText(el);
-                        if (txt && /[1-9]/.test(txt) && txt.length <= 45) {
+                        if (txt && /[1-9]/.test(txt) && txt.length <= 60) {
                             const m = txt.match(/(?:₹|Rs\.?|INR)?\s*([\d,]{3,10}(?:\.\d{1,2})?)/i);
                             if (m) {
                                 const amt = formatAmt(m[1]);
@@ -1537,10 +1598,31 @@
                     }
                 } catch (e) {}
             }
+
+            // Pass 5: Universal fallback — any visible currency amount (₹ / Rs.) in a non-SI leaf element
+            try {
+                const leafEls = doc.querySelectorAll('span, strong, b, p, div, h1, h2, h3, h4, td');
+                const foundAmounts = [];
+                for (const el of leafEls) {
+                    if (!isVisible(el) || el.children.length > 2) continue;
+                    const txt = (el.innerText || '').replace(/\s+/g, ' ').trim();
+                    if (!txt || txt.length > 40) continue;
+                    if (/lac|lakh|crore|sum\s*insured|deductible|cover|age/i.test(txt)) continue;
+                    const m = txt.match(/(?:₹|Rs\.?)\s*([\d,]{3,8}(?:\.\d{1,2})?)/i);
+                    if (m) {
+                        const amt = formatAmt(m[1]);
+                        if (amt && !foundAmounts.includes(amt)) foundAmounts.push(amt);
+                    }
+                }
+                if (foundAmounts.length > 0) {
+                    return foundAmounts.slice(-3).join(' | ');
+                }
+            } catch (e) {}
+
             return '';
         }
 
-        function captureQuoteDetailsFromActiveIframe(forceSync = false) {
+        function captureQuoteDetailsFromActiveIframe(forceCommit = false) {
             if (!activeQuoteEntryId) return;
             const frame = document.getElementById('calcFrame');
             if (!frame || !frame.src || frame.src === 'about:blank') return;
@@ -1551,7 +1633,7 @@
 
                 const customerName = findFieldBySelectorsOrLabel(
                     doc,
-                    ['#customerName', '#custName', '#proposerName', '#clientName', '#insuredName', 'input[name*="cust" i]', 'input[name*="proposer" i]', 'input[name*="client" i]', 'input[placeholder*="customer" i]', 'input[placeholder*="proposer" i]'],
+                    ['#customerName', '#custName', '#proposerName', '#clientName', '#insuredName', 'input[name*="cust" i]', 'input[name*="proposer" i]', 'input[name*="client" i]', 'input[placeholder*="customer" i]', 'input[placeholder*="proposer" i]', 'input[placeholder*="name" i]'],
                     /customer\s*name|proposer\s*name|client\s*name|applicant\s*name/i
                 );
 
@@ -1571,13 +1653,13 @@
 
                 const premium = extractAllPremiumsFromDoc(doc);
 
-                if (customerName || combination || sumInsured || premium) {
+                if (customerName || combination || sumInsured || premium || activeQuoteActionClicked) {
                     updateQuoteEntryDetails(activeQuoteEntryId, {
                         customerName,
                         combination,
                         sumInsured,
                         premium
-                    }, true);
+                    }, true, forceCommit);
                 }
             } catch (e) {
                 // Cross-origin or iframe not ready; postMessage still works
@@ -1593,20 +1675,50 @@
 
         function attachQuoteIframeListeners(doc) {
             if (!doc || !activeQuoteEntryId) return;
+            // Snapshot any default/initial placeholder premium on first load so opening alone doesn't trigger a quote
+            try {
+                activeQuoteInitialPremiumSig = extractAllPremiumsFromDoc(doc) || '';
+            } catch (e) {}
+
             if (!doc.__salesBuddyQuoteHooked) {
                 doc.__salesBuddyQuoteHooked = true;
-                const scheduleScrape = () => {
+                const scheduleScrape = (delayMs = 450) => {
                     clearTimeout(quoteScrapeTimer);
-                    quoteScrapeTimer = setTimeout(() => captureQuoteDetailsFromActiveIframe(false), 500);
+                    quoteScrapeTimer = setTimeout(() => captureQuoteDetailsFromActiveIframe(false), delayMs);
                 };
-                doc.addEventListener('input', scheduleScrape, true);
-                doc.addEventListener('change', scheduleScrape, true);
-                doc.addEventListener('click', scheduleScrape, true);
+
+                doc.addEventListener('input', () => {
+                    activeQuoteUserInteracted = true;
+                    scheduleScrape(500);
+                }, true);
+
+                doc.addEventListener('change', () => {
+                    activeQuoteUserInteracted = true;
+                    scheduleScrape(450);
+                }, true);
+
+                doc.addEventListener('click', (ev) => {
+                    const target = ev && ev.target ? ev.target.closest('button, a, input[type="button"], input[type="submit"]') : null;
+                    if (target) {
+                        const btnText = `${target.innerText || target.value || ''} ${target.id || ''} ${target.getAttribute('onclick') || ''}`;
+                        if (/(calculate|get\s*quote|generate|download|pdf|whatsapp|share|print|compute|quote|submit)/i.test(btnText)) {
+                            activeQuoteUserInteracted = true;
+                            activeQuoteActionClicked = true;
+                            scheduleScrape(450);
+                            setTimeout(() => captureQuoteDetailsFromActiveIframe(true), 1200);
+                            return;
+                        }
+                    }
+                    scheduleScrape(500);
+                }, true);
             }
+
             stopQuotePolling();
             quotePollInterval = setInterval(() => {
                 if (activeViewId === 'calculatorView' && activeQuoteEntryId) {
-                    captureQuoteDetailsFromActiveIframe(false);
+                    if (activeQuoteUserInteracted || activeQuoteActionClicked) {
+                        captureQuoteDetailsFromActiveIframe(false);
+                    }
                 } else {
                     stopQuotePolling();
                 }
@@ -1617,12 +1729,14 @@
             const payload = event && event.data;
             if (!payload || payload.type !== 'SALES_BUDDY_QUOTE_DATA') return;
             if (!activeQuoteEntryId) return;
+            activeQuoteUserInteracted = true;
+            activeQuoteActionClicked = true;
             updateQuoteEntryDetails(activeQuoteEntryId, {
                 customerName: payload.customerName || '',
                 combination: payload.combination || '',
                 sumInsured: payload.sumInsured || '',
                 premium: payload.premium || ''
-            }, true);
+            }, true, true);
         });
 
         function getQuotePeriodDisplayText(period, ctx) {
@@ -1646,7 +1760,6 @@
             const ctx = getIndianFYContext(now);
             return logs.filter(item => {
                 if (!item || !item.dateIso) return false;
-                if (!item.premium || !String(item.premium).trim()) return false;
                 if (productKey !== 'ALL' && item.productKey !== productKey) return false;
                 if (period === 'FTD') {
                     return String(item.dateIso) === targetFtdIso;
@@ -1956,6 +2069,7 @@
             './super_health.html',
             './health_alpha.html',
             './super_top_up.html',
+            './credit_card_emi.html',
             './emi_calculator.html',
             './supporttools.html'
         ];
@@ -1991,19 +2105,105 @@
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'visible') {
                     verifySessionAndRefresh();
+                    checkForLivePortalUpdate(false);
                 }
             });
 
             window.addEventListener('focus', () => {
                 verifySessionAndRefresh();
+                checkForLivePortalUpdate(false);
             });
 
+            // Initialize baseline live fingerprint & check every 3 minutes
+            checkForLivePortalUpdate(true);
             setInterval(() => {
                 const today = new Date().toDateString();
                 if (safeGetStorage("salesBuddyVisitDate") !== today && activeViewId !== 'welcomeScreenView') {
                     checkUserAuth();
                 }
-            }, 60000);
+                checkForLivePortalUpdate(false);
+            }, 180000);
+        }
+
+        // --- LIVE GITHUB AUTO-UPDATE ENGINE (HOME SCREEN PWA CACHE BYPASS) ---
+        let livePortalBaselineSig = null;
+        let pendingLivePortalReload = false;
+        let lastLiveCheckTs = 0;
+
+        function computeQuickTextSig(str) {
+            let hash = 5381;
+            for (let i = 0; i < str.length; i++) {
+                hash = ((hash << 5) + hash) + str.charCodeAt(i);
+                hash = hash & 0xffffffff;
+            }
+            return `${str.length}_${hash}`;
+        }
+
+        function triggerLivePortalReload() {
+            try {
+                if ('caches' in window) {
+                    caches.keys().then(keys => keys.forEach(k => caches.delete(k))).catch(() => {});
+                }
+                const url = new URL(window.location.href);
+                url.searchParams.set('_u', String(Date.now()));
+                window.location.replace(url.toString());
+            } catch (e) {
+                window.location.reload();
+            }
+        }
+
+        async function checkForLivePortalUpdate(isInit = false) {
+            if (!/^https?:$/i.test(window.location.protocol)) return;
+            const nowTs = Date.now();
+            if (!isInit && nowTs - lastLiveCheckTs < 25000) return;
+            lastLiveCheckTs = nowTs;
+
+            try {
+                const basePath = window.location.pathname || './';
+                const res = await fetch(`${basePath}?_livecheck=${nowTs}`, {
+                    method: 'GET',
+                    cache: 'no-store',
+                    headers: { 'Cache-Control': 'no-cache' }
+                });
+                if (!res.ok) return;
+                const html = await res.text();
+                if (!html || html.length < 500) return;
+
+                const sig = res.headers.get('etag') || res.headers.get('last-modified') || computeQuickTextSig(html);
+                if (!livePortalBaselineSig) {
+                    livePortalBaselineSig = sig;
+                    return;
+                }
+
+                if (sig !== livePortalBaselineSig) {
+                    livePortalBaselineSig = sig;
+                    if (activeViewId === 'calculatorView') {
+                        pendingLivePortalReload = true;
+                        showToast('New update ready — will refresh after quote.');
+                    } else {
+                        showToast('Updating portal to latest version...');
+                        setTimeout(triggerLivePortalReload, 600);
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function forceLivePortalSync() {
+            const icon = document.getElementById('liveSyncIcon');
+            if (icon) icon.classList.add('fa-spin');
+            showToast('Syncing latest updates...');
+            try {
+                allHospitals = [];
+            } catch (e) {}
+            if (/^https?:$/i.test(window.location.protocol)) {
+                setTimeout(triggerLivePortalReload, 350);
+            } else {
+                refreshRepositoryBanner();
+                setTimeout(() => {
+                    if (icon) icon.classList.remove('fa-spin');
+                    showToast('Synced!');
+                }, 600);
+            }
         }
 
         // --- REPOSITORY-ONLY MULTI-BANNER AUTO-SCROLLING CAROUSEL (NO INBUILT FALLBACK BANNER) ---
@@ -2348,6 +2548,10 @@
                 activePendingQuote = null;
                 document.getElementById('calcFrame').src = 'about:blank'; 
                 document.body.classList.remove('overflow-hidden');
+                if (pendingLivePortalReload) {
+                    pendingLivePortalReload = false;
+                    setTimeout(triggerLivePortalReload, 500);
+                }
             }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -2357,11 +2561,11 @@
                 recordProductQuoteClick(url);
             }
             currentCalcBackTarget = backTarget;
-            document.getElementById('calcBackBtnText').innerText = backTarget === 'quotePageView' ? 'Products' : 'Dashboard';
+            document.getElementById('calcBackBtnText').innerText = backTarget === 'quotePageView' ? 'Products' : (backTarget === 'emiPageView' ? 'EMI Options' : 'Dashboard');
             const advisorName = getAdvisorName();
             const advisorMobile = getAdvisorMobile();
             const sep = url.includes('?') ? '&' : '?';
-            const targetUrlWithAdvisor = `${url}${sep}advisor=${encodeURIComponent(advisorName)}&mobile=${encodeURIComponent(advisorMobile)}`;
+            const targetUrlWithAdvisor = `${url}${sep}advisor=${encodeURIComponent(advisorName)}&mobile=${encodeURIComponent(advisorMobile)}&_v=${Date.now()}`;
 
             document.getElementById('calcFrame').src = targetUrlWithAdvisor; 
             document.getElementById('calcLoader').classList.remove('hidden');
@@ -2521,17 +2725,26 @@
             const stateContainer = document.getElementById('cashlessStateContainer');
             stateContainer.innerHTML = '<div class="text-center py-10 text-gray-400"><i class="fas fa-spinner fa-spin text-3xl mb-3 text-sbiBlue"></i><br><span class="text-sm font-medium">Looking for database...</span></div>';
             
-            Papa.parse('./network_hospitals.csv', {
-                download: true,
-                header: true,
-                skipEmptyLines: true,
-                complete: function(results) {
-                    processHospitalData(results.data);
-                },
-                error: function() {
+            fetch(`./network_hospitals.csv?v=${Date.now()}`, { cache: 'no-store' })
+                .then(res => {
+                    if (!res.ok) throw new Error('CSV not found');
+                    return res.text();
+                })
+                .then(csvText => {
+                    Papa.parse(csvText, {
+                        header: true,
+                        skipEmptyLines: true,
+                        complete: function(results) {
+                            processHospitalData(results.data);
+                        },
+                        error: function() {
+                            renderUploadUI();
+                        }
+                    });
+                })
+                .catch(() => {
                     renderUploadUI();
-                }
-            });
+                });
         }
 
         function renderUploadUI() {
