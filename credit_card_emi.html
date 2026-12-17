@@ -78,7 +78,7 @@
             <p class="text-[11px] text-blue-200 font-medium">Instant EMI Plans</p>
           </div>
         </div>
-        <span class="px-2.5 py-1 rounded-md bg-white/15 text-[11px] font-semibold tracking-wide text-blue-100">
+        <span id="liveBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/15 text-[11px] font-semibold tracking-wide text-blue-100">
           EMI
         </span>
       </div>
@@ -175,7 +175,7 @@
 
   <script>
     (function () {
-      const RAZORPAY_KEY_ID = "rzp_test_UCqKuD9bjK4lYc";
+      const RAZORPAY_PROXY_URL = "https://script.google.com/macros/s/AKfycbwZQcqkCq3k90s1qdbNXEzJU8CpgeC2NvJzTm6MaJZZWpQ_LemYSLauGfsC85kv5rp20A/exec";
 
       const BANK_NAMES = {
         HDFC: "HDFC Bank",
@@ -330,18 +330,34 @@
 
       async function tryLiveRazorpaySync() {
         try {
-          const res = await fetch("https://api.razorpay.com/v1/methods?key_id=" + encodeURIComponent(RAZORPAY_KEY_ID));
+          const res = await fetch(RAZORPAY_PROXY_URL);
           if (!res.ok) return;
           const data = await res.json();
-          if (data && data.emi_options) {
-            Object.keys(data.emi_options).forEach(function (code) {
-              if (!code.endsWith("_DC") && Array.isArray(data.emi_options[code]) && data.emi_options[code].length > 0) {
-                emiOptions[code] = data.emi_options[code];
+          const livePlans = data && (data.emi_options || data);
+          if (livePlans && typeof livePlans === "object" && !livePlans.error) {
+            let count = 0;
+            Object.keys(livePlans).forEach(function (code) {
+              if (!code.endsWith("_DC") && Array.isArray(livePlans[code]) && livePlans[code].length > 0) {
+                emiOptions[code] = livePlans[code];
+                count++;
               }
             });
+            if (count > 0) {
+              const badge = document.getElementById("liveBadge");
+              if (badge) {
+                badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>LIVE';
+              }
+              if (lastCalculation) {
+                renderResults(
+                  el.customerName.value.trim(),
+                  lastCalculation.premium,
+                  lastCalculation.bankCode
+                );
+              }
+            }
           }
         } catch (e) {
-          // Silent fallback
+          // Silent fallback to verified bank rates
         }
       }
 
